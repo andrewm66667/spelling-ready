@@ -1,0 +1,1 @@
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/spelling-ready/sw.js', { scope: '/spelling-ready/' })})}
