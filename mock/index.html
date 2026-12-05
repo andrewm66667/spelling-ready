@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Spelling Ready: pixel card mockup</title>
+<style>
+@font-face{font-family:'Pixelify';font-weight:400;src:url('../fonts/pixelify-sans-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Pixelify';font-weight:700;src:url('../fonts/pixelify-sans-latin-700-normal.woff2') format('woff2')}
+:root{--plum:#3b1d2b;--plum2:#582D40;--mag:#840B55;--cream:#FBF6EE;--ink:#2D2926;--gold:#F4C95D;--sand:#EBC797}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--plum);color:var(--cream);font:400 18px/1.3 'Pixelify',monospace}
+canvas{image-rendering:pixelated;display:block}
+button{font:inherit;color:inherit;border:0;padding:0;background:none;cursor:pointer}
+#app{max-width:430px;margin:0 auto;min-height:100vh;padding:0 0 86px;position:relative}
+.mocktag{background:var(--ink);color:var(--gold);text-align:center;font-size:13px;padding:3px}
+.px{clip-path:polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px))}
+.btn{display:block;width:100%;background:var(--mag);color:#fff;font-weight:700;font-size:22px;padding:14px 10px 16px;box-shadow:inset 0 -6px 0 #5e083d;text-align:center}
+.btn:active{transform:translateY(3px);box-shadow:inset 0 -3px 0 #5e083d}
+.btn.gold{background:var(--gold);color:#412402;box-shadow:inset 0 -6px 0 #d9a53a}
+.btn.ghost{background:var(--plum2);box-shadow:inset 0 -6px 0 #3d1f2c;font-size:18px}
+.hud{display:flex;justify-content:space-between;align-items:center;padding:10px 14px 6px;font-weight:700}
+.bar{display:flex;gap:3px;padding:0 14px 10px}
+.bar i{flex:1;height:10px;background:#6e3a52}.bar i.on{background:var(--gold)}
+.scene{position:relative;margin:0 14px;overflow:hidden}
+.scene canvas.bg{width:100%;height:auto}
+.walker{position:absolute;bottom:6%;left:8%;width:19%;animation:walk 14s linear infinite alternate}
+@keyframes walk{to{left:70%}}
+h2{font-size:20px;margin:18px 14px 8px;display:flex;justify-content:space-between;align-items:baseline}
+h2 small{font-size:14px;font-weight:400;color:#e8c9d8}
+.deck{display:flex;gap:12px;overflow-x:auto;padding:6px 14px 14px;scroll-snap-type:x proximity;scrollbar-width:none}
+.deck::-webkit-scrollbar{display:none}
+.card{flex:none;width:136px;scroll-snap-align:start;background:var(--frame);padding:6px;transition:transform .15s steps(2)}
+.card:active{transform:translateY(-6px)}
+.card .in{background:var(--cream);color:var(--ink);padding:6px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.card .art{width:100%;aspect-ratio:1/1;background:var(--artbg);display:grid;place-items:center}
+.card .art canvas{width:72%;height:72%;animation:bob 1.2s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(-6%)}}
+.card .w{font-size:24px;font-weight:700;color:var(--mag);line-height:1}
+.pips{display:flex;gap:4px}.pips i{width:12px;height:12px;background:#d8cbbb}.pips i.on{background:var(--frame)}
+.tier{font-size:13px;color:#6b5a4e}
+.games{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 14px}
+.game{background:var(--c);color:var(--ink);padding:10px 4px 12px;font-size:15px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:inset 0 -5px 0 #0000002e}
+.game canvas{width:48px;height:48px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--ink);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs div{display:flex;width:100%;max-width:430px;gap:6px}
+.tab{flex:1;padding:8px 0 10px;font-size:15px;font-weight:700;color:#cbb9c4;background:#40383a}
+.tab.on{background:var(--mag);color:#fff}
+.pad{padding:14px}
+.big{width:auto;background:var(--frame);padding:10px;margin:8px 44px 14px}
+.big .art canvas{width:78%;height:78%}
+.big .in{padding:10px 10px 14px;gap:8px}
+.big .w{font-size:46px}
+.chips{display:flex;gap:6px}.chips span{background:#fbeaf3;color:var(--plum2);font-size:24px;font-weight:700;padding:2px 12px 5px}
+.chips span.hot{background:var(--mag);color:#fff}
+.row{display:flex;gap:10px;padding:0 14px}.row>*{flex:1}
+.stat{display:flex;justify-content:space-between;width:100%;font-size:15px;color:#6b5a4e}
+.pond{position:relative;height:330px;margin:0 14px;background:#6fbcc0;overflow:hidden}
+.pond::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 22px,#86cdd0 22px 26px)}
+.bank{position:absolute;left:0;right:0;top:0;height:40px;background:var(--sand);box-shadow:0 6px 0 #d9b27e}
+.pads{position:absolute;left:0;right:0;top:86px;display:flex;justify-content:space-around;transition:transform .36s steps(4)}
+.lily{width:88px;height:64px;background:#4F8A5B;color:#fff;font-size:30px;font-weight:700;box-shadow:inset 0 -8px 0 #3b6d46;display:grid;place-items:center;padding-bottom:6px}
+.lily.no{animation:sink .6s steps(3)}
+@keyframes sink{50%{transform:translateY(10px);opacity:.6}}
+.lily.hint{outline:4px solid var(--gold)}
+.homepad{position:absolute;top:232px;left:50%;margin-left:-44px}
+.hopper{position:absolute;top:164px;left:50%;width:84px;margin-left:-42px;transition:transform .36s steps(4);pointer-events:none}
+.slots{display:flex;justify-content:center;gap:6px;margin:10px 0}
+.slots span{width:40px;height:50px;background:#fff;color:var(--mag);font-size:30px;font-weight:700;display:grid;place-items:center;box-shadow:inset 0 0 0 3px #cbb9c4}
+.slots span.f{box-shadow:inset 0 0 0 3px var(--mag);background:#fbeaf3}
+.center{text-align:center}
+.powerup{animation:pop .9s steps(3) 1}
+@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+.banner{font-size:34px;font-weight:700;color:var(--gold);text-align:center;margin:16px 0 0}
+.note{font-size:15px;color:#e8c9d8;text-align:center;margin:8px 20px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="mocktag">Mockup · try tapping things · nothing is saved</div>
+<div id="app"></div>
+<nav class="tabs"><div>
+<button class="tab px on" data-tab="deck">Deck</button>
+<button class="tab px" data-tab="arcade">Arcade</button>
+<button class="tab px" data-tab="me">Me</button>
+</div></nav>
+<script>
+(function () {
+  var app = document.getElementById('app');
+  var TIERS = [
+    { name: 'New', frame: '#9a948c', art: '#e9e4dc' },
+    { name: 'Bronze', frame: '#C8804F', art: '#f6e1d0' },
+    { name: 'Silver', frame: '#8fa0b3', art: '#e3eaf1' },
+    { name: 'Gold', frame: '#F4C95D', art: '#fff3d0' }
+  ];
+  var WORDS = [
+    { w: 'rain', g: ['r', 'ai', 'n'], tier: 2, n: 7 },
+    { w: 'from', g: ['f', 'r', 'o', 'm'], tier: 1, n: 3 },
+    { w: 'sound', g: ['s', 'ou', 'n', 'd'], tier: 1, n: 2 },
+    { w: 'love', g: ['l', 'o', 'v', 'e'], tier: 0, n: 0 },
+    { w: 'found', g: ['f', 'ou', 'n', 'd'], tier: 0, n: 0 }
+  ];
+  var stars = 400;
+  var BODY = ['#E8845C', '#6FA86F', '#7FB3D8', '#F2A7C3', '#9D7FD8', '#4FB9C4', '#E0A84E'];
+
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function rng(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  function hash(str) { var n = 7; for (var i = 0; i < str.length; i++) n = (n * 31 + str.charCodeAt(i)) >>> 0; return n; }
+  function shade(hex, f) { var n = parseInt(hex.slice(1), 16); var r = Math.round(((n >> 16) & 255) * f), g = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f); return 'rgb(' + r + ',' + g + ',' + b + ')'; }
+
+  /* Every word gets its own little pixel critter, always the same for that word. It grows as the card powers up. */
+  function critter(word, tier) {
+    var size = 14, c = document.createElement('canvas'); c.width = c.height = size;
+    var x = c.getContext('2d'), r = rng(hash(word)), col = BODY[hash(word) % BODY.length];
+    if (tier === 0) {
+      var egg = ['..XXXX..', '.XXXXXX.', 'XXXXXXXX', 'XXOXXOXX', 'XXXXXXXX', 'XXXXXXXX', '.XXXXXX.', '..XXXX..'];
+      egg.forEach(function (row, y) { for (var i = 0; i < 8; i++) { if (row[i] === '.') continue; x.fillStyle = row[i] === 'O' ? shade(col, .75) : y > 5 ? '#e4dccf' : '#fffaf0'; x.fillRect(3 + i, 4 + y, 1, 1); } });
+      return c;
+    }
+    var w = [0, 7, 9, 11][tier], h = [0, 7, 9, 10][tier], half = Math.ceil(w / 2), ox = Math.floor((size - w) / 2), oy = size - h - 1;
+    var grid = [];
+    for (var y = 0; y < h; y++) { grid.push([]); for (var i = 0; i < half; i++) { var near = i / (half - 1), mid = 1 - Math.abs(y - h / 2) / (h / 2); grid[y].push(i === half - 1 ? (y > 0) : r() < .15 + .5 * near + .3 * mid); } }
+    var eyeRow = Math.max(1, Math.floor(h * .34));
+    for (var y2 = eyeRow - 1; y2 <= eyeRow + 2; y2++) for (var i2 = half - 4; i2 < half; i2++) if (i2 >= 0 && y2 < h) grid[y2][i2] = true;
+    for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) {
+      var src = xx < half ? xx : w - 1 - xx;
+      if (!grid[yy][src]) continue;
+      x.fillStyle = yy === h - 1 ? shade(col, .7) : (yy < 2 ? shade(col, 1.12) : col);
+      x.fillRect(ox + xx, oy + yy, 1, 1);
+    }
+    var cx = ox + half - 1;
+    [[cx - 3, cx - 2], [cx + 2, cx + 2]].forEach(function (e) { x.fillStyle = '#fff'; x.fillRect(e[0], oy + eyeRow, 2, 2); x.fillStyle = '#2D2926'; x.fillRect(e[1], oy + eyeRow + 1, 1, 1); });
+    x.fillStyle = shade(col, .6); x.fillRect(cx - 1, oy + eyeRow + 3, 3, 1);
+    if (tier === 3) { x.fillStyle = '#F4C95D'; x.fillRect(cx - 2, oy - 2, 5, 1); [cx - 2, cx, cx + 2].forEach(function (k) { x.fillRect(k, oy - 3, 1, 1); }); }
+    return c;
+  }
+
+  var CROC = [
+    ['.....KKKK.......', '....KKKKKK......', '...KKKKKKKK.....', '....GGGGGG......', '....GWGGWGGGGG..', '....GGGGGGGGGGG.', '....GGGGGWGWGWG.', '....GGGGGGGGGG..', '...MMMMMMMM.....', '..GMMMMMMMMG....', '..GMMMMMMMMG....', 'D..MMMMMMMM.....', 'DD.KKKKKKKK.....', '.DDKKK..KKK.....', '..DGG....GG.....', '...GGG...GGG....'],
+    ['.....KKKK.......', '....KKKKKK......', '...KKKKKKKK.....', '....GGGGGG......', '....GWGGWGGGGG..', '....GGGGGGGGGGG.', '....GGGGGWGWGWG.', '....GGGGGGGGGG..', '...MMMMMMMM.....', '..GMMMMMMMMG....', '.G.MMMMMMMM.G...', '.D.MMMMMMMM.....', 'DD.KKKKKKKK.....', '.DDKKK..KKK.....', '..D.GG..GG......', '....GGG.GGG.....']
+  ];
+  var PAL = { G: '#6FA86F', D: '#4F8A5B', W: '#ffffff', K: '#2D2926', M: '#840B55' };
+  function croc() {
+    var c = document.createElement('canvas'); c.width = c.height = 16;
+    var x = c.getContext('2d'), f = 0;
+    function draw() {
+      x.clearRect(0, 0, 16, 16);
+      CROC[f].forEach(function (row, y) { for (var i = 0; i < 16; i++) { var ch = row[i]; if (ch === '.') continue; x.fillStyle = PAL[ch]; x.fillRect(i, y, 1, 1); if (ch === 'W') { x.fillStyle = '#2D2926'; x.fillRect(i + .3, y + .3, .55, .6); } } });
+      f = 1 - f;
+    }
+    draw();
+    c._t = setInterval(draw, 420);
+    return c;
+  }
+
+  function scene() {
+    var c = document.createElement('canvas'); c.width = 96; c.height = 44; c.className = 'bg';
+    var x = c.getContext('2d');
+    function R(col, a, b, w, h) { x.fillStyle = col; x.fillRect(a, b, w, h); }
+    R('#F6B49A', 0, 0, 96, 10); R('#F9C795', 0, 10, 96, 8); R('#FCDDA4', 0, 18, 96, 8);
+    R('#FFE9B8', 66, 13, 16, 13); R('#FFF4D2', 68, 15, 12, 11);
+    R('#B0626A', 0, 23, 22, 3); R('#B0626A', 4, 21, 12, 2);
+    R('#E7926F', 0, 26, 96, 8); R('#EFA882', 0, 26, 96, 1);
+    R('#FFE9B8', 66, 28, 16, 1); R('#FFE9B8', 69, 30, 10, 1); R('#FFE9B8', 71, 32, 6, 1);
+    R('#7A3B55', 40, 20, 1, 5); R('#7A3B55', 41, 21, 3, 4); R('#7A3B55', 37, 25, 10, 2);
+    R('#EBC797', 0, 34, 96, 10); R('#DDB27E', 0, 40, 96, 4);
+    function palm(px, top) { R('#6B3550', px, top, 2, 36 - top); R('#7A3B55', px - 5, top - 1, 12, 2); R('#7A3B55', px - 3, top - 3, 8, 2); R('#7A3B55', px - 7, top + 1, 3, 2); R('#7A3B55', px + 6, top + 1, 3, 2); R('#7A3B55', px - 8, top + 3, 2, 2); R('#7A3B55', px + 8, top + 3, 2, 2); }
+    palm(10, 9); palm(88, 13);
+    return c;
+  }
+
+  function icon(kind) {
+    var c = document.createElement('canvas'); c.width = c.height = 12;
+    var x = c.getContext('2d');
+    function R(col, a, b, w, h) { x.fillStyle = col; x.fillRect(a, b, w, h); }
+    if (kind === 'hop') { R('#4F8A5B', 1, 7, 10, 4); R('#6FA86F', 2, 6, 8, 1); R('#F2A7C3', 5, 4, 2, 2); }
+    if (kind === 'space') { R('#9DB38A', 3, 2, 6, 5); R('#fff', 4, 3, 1, 1); R('#fff', 7, 3, 1, 1); R('#FFF7EA', 4, 7, 4, 3); R('#9DB38A', 2, 4, 1, 2); R('#9DB38A', 9, 4, 1, 2); }
+    if (kind === 'mango') { R('#F4A340', 4, 2, 4, 5); R('#F4A340', 3, 3, 6, 3); R('#4F8A5B', 6, 1, 2, 1); R('#8f5234', 2, 8, 8, 1); R('#B8714F', 3, 9, 6, 2); }
+    if (kind === 'crab') { R('#E8845C', 3, 5, 6, 4); R('#E8845C', 1, 3, 2, 2); R('#E8845C', 9, 3, 2, 2); R('#fff', 4, 4, 1, 1); R('#fff', 7, 4, 1, 1); R('#cf6b45', 3, 9, 1, 1); R('#cf6b45', 8, 9, 1, 1); }
+    if (kind === 'rally') { R('#840B55', 2, 5, 5, 4); R('#582D40', 4, 9, 1, 2); R('#fff', 8, 3, 2, 2); }
+    if (kind === 'pairs') { R('#840B55', 1, 2, 5, 7); R('#F4C95D', 3, 5, 1, 1); R('#fff', 6, 3, 5, 7); R('#582D40', 7, 6, 3, 1); }
+    return c;
+  }
+
+  function cardEl(word, big) {
+    var t = TIERS[word.tier];
+    var card = el(big ? 'div' : 'button', 'card px' + (big ? ' big' : ''));
+    card.style.setProperty('--frame', t.frame); card.style.setProperty('--artbg', t.art);
+    var inner = el('div', 'in px');
+    var art = el('div', 'art px'); art.appendChild(critter(word.w, word.tier));
+    var pips = el('div', 'pips'); for (var i = 1; i <= 3; i++) pips.appendChild(el('i', i <= word.tier ? 'on' : ''));
+    inner.appendChild(art); inner.appendChild(el('div', 'w', word.w)); inner.appendChild(pips);
+    if (!big) inner.appendChild(el('div', 'tier', t.name));
+    card.appendChild(inner);
+    return card;
+  }
+
+  function say(text) { try { var u = new SpeechSynthesisUtterance(text); u.lang = 'en-AU'; u.rate = .85; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* no voice here */ } }
+  function hud() {
+    var level = 11;
+    var h = el('div', 'hud', '<span>Milo · level ' + level + '</span><span>&#9733; ' + stars + '</span>');
+    var bar = el('div', 'bar'); for (var i = 0; i < 8; i++) bar.appendChild(el('i', i < 5 ? 'on' : ''));
+    var f = document.createDocumentFragment(); f.appendChild(h); f.appendChild(bar); return f;
+  }
+  function setTab(name) { document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('on', t.dataset.tab === name); }); }
+  var GAMES = [['hop', 'Lily Hop', '#8CCFCB'], ['space', 'Space Letters', '#aab4e6'], ['mango', 'Mango Catch', '#D6ECF7'], ['crab', 'Crab Pop', '#F3DDB2'], ['rally', 'Letter Rally', '#F6CFA8'], ['pairs', 'Pairs', '#FBE3D6']];
+  function gamesGrid(word) {
+    var g = el('div', 'games');
+    GAMES.forEach(function (x) { var b = el('button', 'game px'); b.style.setProperty('--c', x[2]); b.appendChild(icon(x[0])); b.appendChild(el('span', '', x[1])); b.onclick = function () { play(word || WORDS[Math.floor(Math.random() * WORDS.length)]); }; g.appendChild(b); });
+    return g;
+  }
+
+  function deck() {
+    setTab('deck'); app.replaceChildren(hud());
+    var sc = el('div', 'scene px'); sc.appendChild(scene()); var wk = croc(); wk.className = 'walker'; sc.appendChild(wk); app.appendChild(sc);
+    var gold = WORDS.filter(function (w) { return w.tier === 3; }).length;
+    app.appendChild(el('h2', '', '<span>This week\'s deck</span><small>' + gold + ' of ' + WORDS.length + ' gold</small>'));
+    var row = el('div', 'deck');
+    WORDS.forEach(function (w) { var c = cardEl(w); c.onclick = function () { detail(w); }; row.appendChild(c); });
+    app.appendChild(row);
+    var pad = el('div', 'pad'); pad.style.paddingTop = '0';
+    var go = el('button', 'btn gold px', '&#9654; Power up today\'s cards'); go.onclick = function () { play(WORDS.slice().sort(function (a, b) { return a.tier - b.tier; })[0]); };
+    pad.appendChild(go); app.appendChild(pad);
+    app.appendChild(el('h2', '', '<span>Arcade</span><small>play any card</small>'));
+    app.appendChild(gamesGrid());
+    window.scrollTo(0, 0);
+  }
+
+  function detail(word) {
+    app.replaceChildren(hud());
+    app.appendChild(cardEl(word, true));
+    var inner = app.querySelector('.big .in');
+    var chips = el('div', 'chips'); word.g.forEach(function (g) { chips.appendChild(el('span', g.length > 1 ? 'px hot' : 'px', g)); });
+    inner.insertBefore(chips, inner.querySelector('.pips'));
+    inner.appendChild(el('div', 'stat', '<span>' + TIERS[word.tier].name + ' card</span><span>Spelled ' + word.n + ' times</span>'));
+    var row = el('div', 'row');
+    var hear = el('button', 'btn ghost px', 'Hear it'); hear.onclick = function () { say(word.w); };
+    var battle = el('button', 'btn px', word.tier < 3 ? 'Power up' : 'Play'); battle.onclick = function () { play(word); };
+    row.appendChild(hear); row.appendChild(battle); app.appendChild(row);
+    app.appendChild(el('p', 'note', word.tier < 3 ? 'Spell it right in any game to power this card up.' : 'Gold! This one sticks. It comes back in Warm Up to stay strong.'));
+    var back = el('div', 'pad'); var b = el('button', 'btn ghost px', '&larr; Back to deck'); b.onclick = deck; back.appendChild(b); app.appendChild(back);
+    window.scrollTo(0, 0);
+  }
+
+  function play(word) {
+    setTab('arcade');
+    var k = 0, misses = 0, clean = true, busy = false, homeX = 0;
+    app.replaceChildren(hud());
+    app.appendChild(el('h2', '', '<span>Lily Hop</span><small>hear it, then hop</small>'));
+    var hearRow = el('div', 'pad'); hearRow.style.padding = '0 80px';
+    var hear = el('button', 'btn ghost px', 'Hear it'); hear.onclick = function () { say(word.w); }; hearRow.appendChild(hear); app.appendChild(hearRow);
+    var slots = el('div', 'slots'); var boxes = [];
+    word.g.forEach(function (g) { for (var i = 0; i < g.length; i++) { var s = el('span', 'px', ''); boxes.push(s); slots.appendChild(s); } });
+    app.appendChild(slots);
+    var pond = el('div', 'pond px'), pads = el('div', 'pads'), home = el('div', 'lily px homepad'), hop = croc(); hop.className = 'hopper';
+    pond.appendChild(el('div', 'bank')); pond.appendChild(pads); pond.appendChild(home); pond.appendChild(hop); app.appendChild(pond);
+    var POOL = ['s', 't', 'a', 'p', 'i', 'n', 'm', 'd', 'e', 'u', 'ee', 'oa', 'sh', 'ow'];
+    function show() {
+      busy = false; misses = 0;
+      home.style.transform = 'translateX(' + homeX + 'px)'; home.style.opacity = 1;
+      pads.style.transition = 'none'; pads.style.transform = ''; pads.replaceChildren();
+      var target = word.g[k], opts = [target];
+      POOL.slice().sort(function () { return Math.random() - .5; }).forEach(function (p) { if (opts.length < 3 && word.g.indexOf(p) < 0) opts.push(p); });
+      opts.sort(function () { return Math.random() - .5; }).forEach(function (o, i) {
+        var b = el('button', 'lily px', o); b.dataset.u = o;
+        b.onclick = function () {
+          if (busy) return;
+          if (o !== target) { clean = false; misses++; b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); if (misses > 1) pads.querySelector('[data-u="' + target + '"]').classList.add('hint'); return; }
+          busy = true;
+          var filled = word.g.slice(0, k).join('').length;
+          for (var j = 0; j < target.length; j++) { boxes[filled + j].textContent = target[j]; boxes[filled + j].classList.add('f'); }
+          var x = ((i + .5) / 3 - .5) * pads.clientWidth;
+          hop.style.transform = 'translate(' + x + 'px,-128px)';
+          k++;
+          setTimeout(function () {
+            if (k >= word.g.length) { say(word.w); setTimeout(function () { won(word, clean); }, 900); return; }
+            home.style.opacity = 0; pads.style.transform = 'translateY(128px)'; hop.style.transform = 'translate(' + x + 'px,0)';
+            setTimeout(function () { homeX = x; show(); hop.style.transform = 'translate(' + x + 'px,0)'; }, 400);
+          }, 420);
+        };
+        pads.appendChild(b);
+      });
+      void pads.offsetWidth; pads.style.transition = '';
+    }
+    show(); say(word.w);
+    window.scrollTo(0, 0);
+  }
+
+  function won(word, clean) {
+    var up = clean && word.tier < 3;
+    if (up) word.tier++;
+    word.n++; stars += clean ? 2 : 1;
+    app.replaceChildren(hud());
+    app.appendChild(el('div', 'banner', up ? 'Power up!' : clean ? 'Gold keeps shining' : 'Nice hopping'));
+    var c = cardEl(word, true); if (up) c.classList.add('powerup'); app.appendChild(c);
+    app.appendChild(el('p', 'note', up ? word.w + ' is now a ' + TIERS[word.tier].name + ' card.' : clean ? 'Spelled first time.' : 'Spell it with no slips to power the card up.'));
+    var row = el('div', 'row');
+    var again = el('button', 'btn ghost px', 'Next card'); again.onclick = function () { var rest = WORDS.filter(function (w) { return w !== word; }).sort(function (a, b) { return a.tier - b.tier; }); play(rest[0]); };
+    var back = el('button', 'btn px', 'My deck'); back.onclick = deck;
+    row.appendChild(again); row.appendChild(back); app.appendChild(row);
+    window.scrollTo(0, 0);
+  }
+
+  function arcade() {
+    setTab('arcade'); app.replaceChildren(hud());
+    app.appendChild(el('h2', '', '<span>Arcade</span><small>every game powers up cards</small>'));
+    app.appendChild(gamesGrid());
+    app.appendChild(el('p', 'note', 'In this mockup every tile opens Lily Hop.'));
+  }
+  function me() {
+    setTab('me'); app.replaceChildren(hud());
+    var wrap = el('div', 'scene px'); wrap.appendChild(scene()); var c = croc(); c.className = 'walker'; c.style.animation = 'none'; c.style.left = '38%'; c.style.width = '26%'; wrap.appendChild(c); app.appendChild(wrap);
+    app.appendChild(el('h2', '', '<span>Milo the croc</span><small>level 11</small>'));
+    app.appendChild(el('p', 'note', 'Hats, glasses and places to unlock would live here, redrawn as pixel art. Old decks from earlier weeks would sit in a binder below.'));
+  }
+  document.querySelectorAll('.tab').forEach(function (t) { t.onclick = function () { ({ deck: deck, arcade: arcade, me: me })[t.dataset.tab](); }; });
+  deck();
+})();
+</script>
+</body>
+</html>
