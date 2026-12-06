@@ -31,6 +31,9 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font:600 15px/1.
 .m{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;display:grid;place-items:center;cursor:pointer;pointer-events:auto;touch-action:none}
 .m::after{content:"";width:12px;height:12px;border-radius:50%;background:#000;border:2.5px solid var(--gold);opacity:.9}
 .m.bent::after{background:#7a5a10}.m.act::after{border-color:#fff}
+.g{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;display:grid;place-items:center;pointer-events:auto;touch-action:none;cursor:move;background:rgb(13 35 24/.85);border:2px solid rgb(255 255 255/.7);color:#fff;font:800 16px Nunito,sans-serif;box-shadow:0 2px 10px #000a}
+.g.on{width:56px;height:56px;margin:-28px 0 0 -28px;background:var(--gold);border-color:#000;color:#201604;box-shadow:0 0 0 2px var(--gold),0 0 18px var(--gold)}
+#ov rect.lasso{fill:rgb(242 193 78/.12);stroke:var(--gold);stroke-width:1.5;stroke-dasharray:6 5;pointer-events:none}
 #coach{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:9;width:max-content;max-width:calc(100vw - 24px);background:rgb(13 35 24/.95);border:1px solid var(--gold);border-radius:12px;padding:8px 12px;font-size:14px;pointer-events:none}
 body.dtop #coach{bottom:auto;top:76px}body.show #coach{display:none}
 #panel{position:fixed;top:0;bottom:0;left:0;width:min(360px,88vw);overflow-y:auto;overscroll-behavior:contain;background:rgb(13 35 24/.97);border-right:1px solid var(--line);padding:14px 16px calc(24px + env(safe-area-inset-bottom));box-shadow:20px 0 50px #000a;z-index:12;touch-action:pan-y;user-select:auto;transform:translateX(-105%);transition:transform .25s ease;visibility:hidden}
@@ -128,8 +131,8 @@ body.dtop #dock{bottom:auto;top:10px;flex-wrap:wrap}
   <section data-pane="shapes" hidden>
   <p class="hint" style="margin-top:12px">Mirror this screen to your projector and point it at the house. Add a shape for each window, door or wall, then close this menu and drag the gold corners until each one fits.</p>
   <h2>Add a shape</h2><div class="row" id="presets"><button data-k="rect">Rectangle</button><button data-k="arch">Arch</button><button data-k="circle">Circle</button><button data-k="tri">Triangle</button></div>
-  <p class="note">Any shape works: drag the gold dots to move corners, tap a small ring between two dots to add a point there, and drag a ring to bend that edge into a curve. Double-tap a dot to remove it.</p>
-  <div class="h2row"><h2>Shapes</h2><button id="undo" class="ghost" hidden>Undo delete</button></div>
+  <p class="note">Any shape works: drag the gold dots to move corners, tap a small ring between two dots to add a point there, and drag a ring to bend that edge into a curve. Double-tap a dot to remove it. Drag the round grip in the middle of a shape to move the whole thing, or drag a box around several shapes on empty space to move them together.</p>
+  <div class="h2row"><h2>Shapes</h2><span class="row" style="flex-wrap:nowrap"><button id="undo" class="ghost" hidden>Undo delete</button><button id="selAll" class="ghost">Select all</button></span></div>
   <ul id="list"></ul>
   <label style="margin-top:14px">View size (zoom out to reach shapes near or past the edges)<span class="seg" id="zoom"><button data-z="1">100%</button><button data-z="0.75">75%</button><button data-z="0.5">50%</button><button data-z="0.35">35%</button></span></label>
   <p class="note">Zooming shrinks the projected picture too while you edit. The blue box is the projector's real edge. The show always plays at 100%.</p>
@@ -150,7 +153,7 @@ body.dtop #dock{bottom:auto;top:10px;flex-wrap:wrap}
 <div id="scrim" hidden></div>
 <div id="dock">
   <div class="grp"><button id="open" aria-label="Open menu">Menu</button><button id="add">Add</button><button id="zout" class="ic" aria-label="Zoom out">−</button><span id="zlbl">100%</span><button id="zin" class="ic" aria-label="Zoom in">+</button><button id="show2" class="primary">Show</button></div>
-  <div class="grp" id="ctx" hidden><button id="ctxName"><i></i><span></span></button><button id="smaller">Smaller</button><button id="bigger">Bigger</button><button id="ctxRm" hidden>Remove point</button><button id="ctxStr" hidden>Straighten</button><button id="ctxDel" class="danger">Delete</button></div>
+  <div class="grp" id="ctx" hidden><button id="prevS" class="ic" aria-label="Previous shape">‹</button><button id="ctxName"><i></i><span></span></button><button id="nextS" class="ic" aria-label="Next shape">›</button><button id="smaller">Smaller</button><button id="bigger">Bigger</button><button id="ctxRm" hidden>Remove point</button><button id="ctxStr" hidden>Straighten</button><button id="ctxDel" class="danger">Delete</button></div>
 </div>
 <div id="pre" hidden><div>
   <h2>Before the show</h2>
@@ -268,7 +271,7 @@ const FX={
 };
 const CYCLE=Object.keys(FX).filter(k=>!['media','glow','ai'].includes(k));
 
-let actE=null,shapes=[],sel=null,mode='edit',autoSec=0,lastAuto=performance.now(),nextId=1,drag=null,act=null,wake=null;
+let group=new Set(),actE=null,shapes=[],sel=null,mode='edit',autoSec=0,lastAuto=performance.now(),nextId=1,drag=null,act=null,wake=null;
 const rt=new Map(),media=new Map();
 const get=id=>shapes.find(s=>s.id===id);
 let zoom=1,together=false,undoStack=[],dockTop=false,preOn=true;const ZS=[1,.75,.5,.35];
@@ -324,15 +327,20 @@ function refit(sh){const r=rt.get(sh.id),[W,H]=dims(sh);if(!r||Math.abs(W-r.w)/r
 function freeMedia(id){for(const m of media.get(id)||[]){m.pause?.();URL.revokeObjectURL(m.src)}media.delete(id)}
 function drop(id){const r=rt.get(id);if(r){r.wrap.remove();rt.delete(id)}freeMedia(id)}
 
-function drawOv(){ov.innerHTML='';hl.innerHTML='';if(Z()<1){const fr=document.createElementNS(NS,'rect');fr.setAttribute('class','frame');ov.append(fr);const tx=document.createElementNS(NS,'text');tx.textContent="Projector's edge";ov.append(tx)}for(const sh of shapes){const pg=document.createElementNS(NS,'path');pg.dataset.id=sh.id;if(sh.id===sel)pg.classList.add('sel');ov.append(pg)}
+function drawOv(){ov.innerHTML='';hl.innerHTML='';if(Z()<1){const fr=document.createElementNS(NS,'rect');fr.setAttribute('class','frame');ov.append(fr);const tx=document.createElementNS(NS,'text');tx.textContent="Projector's edge";ov.append(tx)}for(const sh of shapes){const pg=document.createElementNS(NS,'path');pg.dataset.id=sh.id;if(sh.id===sel||group.has(sh.id))pg.classList.add('sel');ov.append(pg)}
+  if(group.size>1){const g=document.createElement('div');g.className='g on';g.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2l3.5 3.5h-2.5v5h5v-2.5L22 12l-4 3.5V13h-5v5h2.5L12 22l-3.5-4H11v-5H6v2.5L2 12l4-3.5V11h5V6H8.5z" fill="currentColor"/></svg>';g.setAttribute('aria-label','Move the selected shapes');hl.append(g)}
+  else shapes.forEach((s,i)=>{const g=document.createElement('div');g.className='g'+(s.id===sel?' on':'');g.dataset.id=s.id;g.setAttribute('aria-label',s.id===sel?'Move shape '+(i+1):'Select shape '+(i+1));if(s.id===sel)g.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2l3.5 3.5h-2.5v5h5v-2.5L22 12l-4 3.5V13h-5v5h2.5L12 22l-3.5-4H11v-5H6v2.5L2 12l4-3.5V11h5V6H8.5z" fill="currentColor"/></svg>';else g.textContent=i+1;hl.append(g)});
   const sh=get(sel);if(sh){sh.c.forEach((c,i)=>{const d=document.createElement('div');d.className='m'+(c?' bent':'')+(actE===i?' act':'');d.dataset.e=i;d.setAttribute('aria-label','Edge '+(i+1)+': tap to add a point, drag to bend');hl.append(d)});
     sh.p.forEach((_,i)=>{const d=document.createElement('div');d.className='h'+(act===i?' act':'');d.dataset.i=i;d.tabIndex=0;d.setAttribute('aria-label','Point '+(i+1));hl.append(d)})}ctxUI();updOv()}
-function ctxUI(){const sh=get(sel);if(!sh)return;$('ctxRm').hidden=act===null||sh.p.length<=3;$('ctxStr').hidden=!sh.c.some(Boolean)}
+function ctxUI(){const sh=get(sel);if(!sh){$('ctxRm').hidden=$('ctxStr').hidden=true;return}$('ctxRm').hidden=act===null||sh.p.length<=3;$('ctxStr').hidden=!sh.c.some(Boolean)}
 function updOv(){const fr=ov.querySelector('.frame'),tx=ov.querySelector('text');if(fr){const z=Z(),W=innerWidth*z,H=innerHeight*z,x=(innerWidth-W)/2,y=(innerHeight-H)/2;fr.setAttribute('x',x);fr.setAttribute('y',y);fr.setAttribute('width',W);fr.setAttribute('height',H);tx.setAttribute('x',x+8);tx.setAttribute('y',y-8)}for(const pg of ov.querySelectorAll('path')){const sh=get(+pg.dataset.id);if(sh)pg.setAttribute('d',pathD(sh))}
+  hl.querySelectorAll('.g').forEach(g=>{const id=+g.dataset.id,list=id?[get(id)].filter(Boolean):targets();if(!list.length)return;const c=cen(list);g.style.left=c[0]+'px';g.style.top=c[1]+'px'});
   const sh=get(sel);if(sh){const p=px(sh);hl.querySelectorAll('.h').forEach((d,i)=>{d.style.left=p[i][0]+'px';d.style.top=p[i][1]+'px'});hl.querySelectorAll('.m').forEach((d,i)=>{const q=midPt(sh,i);d.style.left=q[0]+'px';d.style.top=q[1]+'px'})}}
 
-function listUI(){$('list').innerHTML=shapes.length?shapes.map((s,i)=>`<li data-id="${s.id}" class="${s.id===sel?'on':''}"><button class="pick"><i style="--c:${FX[s.fx].c}"></i>${i+1}. ${FX[s.fx].name}</button><button class="x" aria-label="Delete shape ${i+1}">×</button></li>`).join(''):'<li class="empty">No shapes yet. Tap Add shape.</li>';$('undo').hidden=!undoStack.length}
-function panel(){listUI();const sh=get(sel);$('none').hidden=!!sh;$('selbox').hidden=!sh;$('ctx').hidden=!sh;if(!sh)return;
+function listUI(){$('list').innerHTML=shapes.length?shapes.map((s,i)=>`<li data-id="${s.id}" class="${s.id===sel||group.has(s.id)?'on':''}"><button class="pick"><i style="--c:${FX[s.fx].c}"></i>${i+1}. ${FX[s.fx].name}</button><button class="x" aria-label="Delete shape ${i+1}">×</button></li>`).join(''):'<li class="empty">No shapes yet. Tap Add shape.</li>';$('undo').hidden=!undoStack.length}
+function panel(){listUI();const sh=get(sel),gn=group.size>1;$('none').hidden=!!sh;$('selbox').hidden=!sh;$('ctx').hidden=!sh&&!gn;
+  $('none').textContent=gn?group.size+' shapes are selected. Drag the gold grip to move them together, or use Smaller and Bigger in the bar at the bottom. Tap an empty spot to go back to one shape.':"Tap a shape's grip on the screen, or pick one under All shapes, to change what it shows.";
+  if(gn){$('ctxName').style.setProperty('--c','#f2c14e');$('ctxName').querySelector('span').textContent=group.size+' shapes';ctxUI()}if(!sh)return;
   $('ctxName').style.setProperty('--c',FX[sh.fx].c);$('ctxName').querySelector('span').textContent=(shapes.indexOf(sh)+1)+'. '+FX[sh.fx].name;
   $('fx').innerHTML=Object.entries(FX).map(([k,f])=>`<button data-fx="${k}" class="${k===sh.fx?'on':''}"><i style="--c:${f.c}"></i>${f.name}</button>`).join('');
   $('textRow').hidden=sh.fx!=='greeting';$('colorRow').hidden=sh.fx!=='glow';$('mediaRow').hidden=$('mediaNote').hidden=sh.fx!=='media';
@@ -341,10 +349,19 @@ function panel(){listUI();const sh=get(sel);$('none').hidden=!!sh;$('selbox').hi
   $('lookNote').hidden=L.length>1;$('secs').value=sh.secs||15;
   $('text').value=sh.text;$('color').value=sh.color;$('speed').value=sh.speed;$('bright').value=sh.bright;$('auto').value=autoSec}
 const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-function select(id){if(sel!==id){act=null;actE=null;if(id!=null&&mode!=='show')setTimeout(coach,0)}sel=id;drawOv();panel()}
+function select(id){group.clear();if(sel!==id){act=null;actE=null;if(id!=null&&mode!=='show')setTimeout(coach,0)}sel=id;drawOv();panel()}
+function selectGroup(ids){if(ids.length===1)return select(ids[0]);if(!ids.length)return select(null);sel=null;act=null;actE=null;group=new Set(ids);drawOv();panel()}
+const targets=()=>group.size>1?shapes.filter(s=>group.has(s.id)):[get(sel)].filter(Boolean);
+const moveSet=sh=>together?shapes:group.size>1&&group.has(sh.id)?targets():[sh];
+const cen=list=>{const a=list.flatMap(s=>px(s));return[a.reduce((t,q)=>t+q[0],0)/a.length,a.reduce((t,q)=>t+q[1],0)/a.length]};
+function startBody(sh,e){drag={kind:'body',sh,x:e.clientX,y:e.clientY,starts:moveSet(sh).map(s=>[s,s.p.map(q=>q.slice()),s.c.map(q=>q&&q.slice())])}}
 function setFx(sh,fx){sh.fx=fx;build(sh)}
 
-ov.addEventListener('pointerdown',e=>{const id=+e.target.dataset?.id;if(!id){select(null);return}select(id);const sh=get(id);drag={kind:'body',sh,x:e.clientX,y:e.clientY,starts:(together?shapes:[sh]).map(s=>[s,s.p.map(q=>q.slice()),s.c.map(q=>q&&q.slice())])};e.preventDefault()});
+ov.addEventListener('pointerdown',e=>{const id=+e.target.dataset?.id;e.preventDefault();
+  if(!id){const lr=document.createElementNS(NS,'rect');lr.setAttribute('class','lasso');ov.append(lr);drag={kind:'lasso',x:e.clientX,y:e.clientY,el:lr,moved:false};return}
+  if(!(group.size>1&&group.has(id)))select(id);startBody(get(id),e)});
+hl.addEventListener('pointerdown',e=>{const g=e.target.closest('.g');if(!g)return;e.stopPropagation();e.preventDefault();const id=+g.dataset.id;
+  if(id&&!(group.size>1&&group.has(id))&&sel!==id)select(id);const sh=id?get(id):targets()[0];if(sh)startBody(sh,e)},true);
 let lastTap={i:-1,t:0};
 hl.addEventListener('pointerdown',e=>{const sh=get(sel);if(!sh)return;const mEl=e.target.closest('.m');
   if(mEl){actE=+mEl.dataset.e;act=null;drag={kind:'mid',sh,i:actE,x:e.clientX,y:e.clientY,moved:false};hl.querySelectorAll('.m').forEach((h,i)=>h.classList.toggle('act',i===actE));hl.querySelectorAll('.h').forEach(h=>h.classList.remove('act'));ctxUI();try{mEl.setPointerCapture(e.pointerId)}catch{}e.preventDefault();return}
@@ -354,8 +371,12 @@ hl.addEventListener('pointerdown',e=>{const sh=get(sel);if(!sh)return;const mEl=
 addEventListener('pointermove',e=>{if(!drag)return;const{sh}=drag;if(drag.kind==='corner'){sh.p[drag.i]=toF(e.clientX,e.clientY);place(sh)}
   else if(drag.kind==='mid'){if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;if(!drag.moved){drag.moved=true;hl.querySelectorAll('.m')[drag.i]?.classList.add('bent')}
     const q=toF(e.clientX,e.clientY),n=sh.p.length,a=sh.p[drag.i],b=sh.p[(drag.i+1)%n];sh.c[drag.i]=[2*q[0]-(a[0]+b[0])/2,2*q[1]-(a[1]+b[1])/2];place(sh);$('ctxStr').hidden=false}
+  else if(drag.kind==='lasso'){if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;drag.moved=true;const x=Math.min(e.clientX,drag.x),y=Math.min(e.clientY,drag.y),w=Math.abs(e.clientX-drag.x),h=Math.abs(e.clientY-drag.y);
+    Object.entries({x,y,width:w,height:h}).forEach(([k,v])=>drag.el.setAttribute(k,v));drag.box=[x,y,x+w,y+h];return}
   else{const dx=(e.clientX-drag.x)/innerWidth/Z(),dy=(e.clientY-drag.y)/innerHeight/Z();drag.starts.forEach(([s,st,sc])=>{s.p=st.map(([x,y])=>[x+dx,y+dy]);s.c=sc.map(q=>q&&[q[0]+dx,q[1]+dy]);place(s)})}updOv()});
-addEventListener('pointerup',()=>{if(!drag)return;if(drag.kind==='mid'&&!drag.moved){const sh=drag.sh;drag=null;addPoint(sh,actE??0);refit(sh);drawOv();save();return}(drag.starts?drag.starts.map(a=>a[0]):[drag.sh]).forEach(refit);drag=null;save()});
+addEventListener('pointerup',()=>{if(!drag)return;
+  if(drag.kind==='lasso'){const d=drag;drag=null;d.el.remove();if(!d.moved||!d.box){select(null);return}const[x0,y0,x1,y1]=d.box,inB=q=>q[0]>=x0&&q[0]<=x1&&q[1]>=y0&&q[1]<=y1;
+    selectGroup(shapes.filter(s=>inB(cen([s]))||px(s).some(inB)).map(s=>s.id));return}if(drag.kind==='mid'&&!drag.moved){const sh=drag.sh;drag=null;addPoint(sh,actE??0);refit(sh);drawOv();save();return}(drag.starts?drag.starts.map(a=>a[0]):[drag.sh]).forEach(refit);drag=null;save()});
 addEventListener('pointercancel',()=>{drag=null});
 
 $('fx').addEventListener('click',e=>{const b=e.target.closest('[data-fx]'),sh=get(sel);if(!b||!sh)return;setFx(sh,b.dataset.fx);panel();save()});
@@ -403,14 +424,14 @@ $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-k]');i
 $('ctxRm').onclick=()=>{const sh=get(sel);if(sh&&act!==null){removePoint(sh,act);refit(sh);drawOv();save()}};
 $('ctxStr').onclick=()=>{const sh=get(sel);if(!sh)return;if(actE!==null&&sh.c[actE])sh.c[actE]=null;else sh.c=sh.c.map(()=>null);refit(sh);drawOv();save()};
 let coachN=0;try{coachN=+localStorage.getItem(KEY+'.coach')||0}catch{}let coachT;
-function coach(){if(coachN>=4||mode==='show')return;coachN++;try{localStorage.setItem(KEY+'.coach',coachN)}catch{}$('coach').textContent='Drag gold dots to move corners. Tap a small ring to add a point, drag a ring to curve that edge. Double-tap a dot to remove it.';$('coach').hidden=false;clearTimeout(coachT);coachT=setTimeout(()=>$('coach').hidden=true,7000)}
+function coach(){if(coachN>=4||mode==='show')return;coachN++;try{localStorage.setItem(KEY+'.coach',coachN)}catch{}$('coach').textContent='Drag the round grip in the middle to move the whole shape. Drag gold dots to move corners, tap a small ring to add a point, drag a ring to curve that edge.';$('coach').hidden=false;clearTimeout(coachT);coachT=setTimeout(()=>$('coach').hidden=true,7000)}
 $('dup').onclick=()=>{const s=get(sel);if(!s)return;const sh={...s,id:nextId++,p:s.p.map(([x,y])=>[x+.04,y+.04]),c:s.c.map(q=>q&&[q[0]+.04,q[1]+.04]),list:(s.list||[]).map(l=>({...l}))};shapes.push(sh);build(sh);select(sh.id);save()};
 $('front').onclick=()=>{const s=get(sel);if(!s)return;shapes=shapes.filter(x=>x!==s).concat(s);shapes.forEach(place);drawOv();panel();save()};
-function del(id){const i=shapes.findIndex(s=>s.id===id);if(i<0)return;const sh=shapes[i];undoStack.push([sh,i]);if(undoStack.length>20)undoStack.shift();drop(id);shapes.splice(i,1);shapes.forEach(place);if(sel===id){act=null;sel=null}drawOv();panel();save()}
+function del(id){const i=shapes.findIndex(s=>s.id===id);if(i<0)return;const sh=shapes[i];undoStack.push([sh,i]);if(undoStack.length>20)undoStack.shift();drop(id);shapes.splice(i,1);shapes.forEach(place);group.delete(id);if(sel===id){act=null;sel=null}drawOv();panel();save()}
 function undo(){const u=undoStack.pop();if(!u)return;const[sh,i]=u;shapes.splice(Math.min(i,shapes.length),0,sh);build(sh);shapes.forEach(place);select(sh.id);save()}
 $('del').onclick=()=>sel&&del(sel);$('undo').onclick=undo;
 $('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=+b.closest('li').dataset.id;if(b.classList.contains('x'))del(id);else{select(id);tab('shape')}});
-function scale(f,all){const ts=all?shapes:[get(sel)].filter(Boolean);if(!ts.length)return;const pts=ts.flatMap(s=>s.p),cx=pts.reduce((a,q)=>a+q[0],0)/pts.length,cy=pts.reduce((a,q)=>a+q[1],0)/pts.length;
+function scale(f,all){const ts=all?shapes:targets();if(!ts.length)return;const pts=ts.flatMap(s=>s.p),cx=pts.reduce((a,q)=>a+q[0],0)/pts.length,cy=pts.reduce((a,q)=>a+q[1],0)/pts.length;
   ts.forEach(s=>{mapAll(s,([x,y])=>[cx+(x-cx)*f,cy+(y-cy)*f]);refit(s)});updOv();save()}
 $('smaller').onclick=()=>scale(.92,together);$('bigger').onclick=()=>scale(1.08,together);
 $('allSmaller').onclick=()=>scale(.92,true);$('allBigger').onclick=()=>scale(1.08,true);
@@ -427,7 +448,10 @@ function tab(t){document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.class
 $('hide').onclick=$('scrim').onclick=()=>drawer(false);
 $('open').onclick=()=>drawer(!body.classList.contains('drawer'),sel?'shape':'shapes');
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)tab(b.dataset.tab)});
-$('ctxName').onclick=()=>drawer(true,'shape');$('ctxDel').onclick=()=>sel&&del(sel);
+$('ctxName').onclick=()=>drawer(true,group.size>1?'shapes':'shape');$('ctxDel').onclick=()=>{targets().map(s=>s.id).forEach(del);select(null)};
+const step=d=>{if(!shapes.length)return;const cur=sel??targets()[0]?.id,i=shapes.findIndex(s=>s.id===cur);select(shapes[((i<0?0:i+d)%shapes.length+shapes.length)%shapes.length].id)};
+$('prevS').onclick=()=>step(-1);$('nextS').onclick=()=>step(1);
+$('selAll').onclick=()=>{selectGroup(shapes.map(s=>s.id));drawer(false)};
 $('dockTop').onchange=e=>{dockTop=e.target.checked;body.classList.toggle('dtop',dockTop);save()};
 $('preOn').onchange=e=>{preOn=e.target.checked;save()};
 function preShow(){if(!preOn)return startShow();$('preSkip').checked=false;$('pre').hidden=false}
@@ -451,11 +475,13 @@ document.addEventListener('visibilitychange',async()=>{if(mode==='show'&&documen
 addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;
   if(e.key==='Escape'&&mode==='show')return endShow();if(e.key==='Escape'&&body.classList.contains('drawer'))return drawer(false);if(e.key==='s'||e.key==='S'){mode==='show'?endShow():startShow();return}
   if((e.key==='z'||e.key==='Z')&&(e.ctrlKey||e.metaKey)){e.preventDefault();undo();return}
-  if(mode!=='show'&&(e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();del(sel);return}
+  if(mode!=='show'&&(e.key==='Delete'||e.key==='Backspace')&&targets().length){e.preventDefault();$('ctxDel').click();return}
+  if(mode!=='show'&&(e.key==='a'||e.key==='A')&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('selAll').click();return}
+  if(mode!=='show'&&e.key==='Tab'&&!body.classList.contains('drawer')&&shapes.length){e.preventDefault();step(e.shiftKey?-1:1);return}
   if(mode!=='show'&&(e.key==='-'||e.key==='_')){zstep(1);return}if(mode!=='show'&&(e.key==='+'||e.key==='=')){zstep(-1);return}
   if(e.key==='m'||e.key==='M'||e.key==='h'||e.key==='H'){$('open').click();return}
-  const sh=get(sel),m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!sh||!m||mode==='show')return;e.preventDefault();
-  const st=e.shiftKey?10:1,dx=m[0]*st/innerWidth,dy=m[1]*st/innerHeight;const mv=act===null&&together?shapes:[sh];mv.forEach(s=>{if(act===null||s!==sh)mapAll(s,([x,y])=>[x+dx,y+dy]);else s.p[act]=[s.p[act][0]+dx,s.p[act][1]+dy];place(s)});updOv();save()});
+  const sh=get(sel)||targets()[0],m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!sh||!m||mode==='show')return;e.preventDefault();
+  const st=e.shiftKey?10:1,dx=m[0]*st/innerWidth,dy=m[1]*st/innerHeight;const mv=act===null?moveSet(sh):[sh];mv.forEach(s=>{if(act===null||s!==sh)mapAll(s,([x,y])=>[x+dx,y+dy]);else s.p[act]=[s.p[act][0]+dx,s.p[act][1]+dy];place(s)});updOv();save()});
 addEventListener('resize',()=>{if(!document.fullscreenElement){editW=innerWidth;editH=innerHeight}else fsAuto();shapes.forEach(refit);updOv()});
 
 let last=performance.now();
