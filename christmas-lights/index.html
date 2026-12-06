@@ -53,7 +53,8 @@ label.file input{position:absolute;opacity:0;width:1px;height:1px}
 .hint{color:var(--ink);font-size:14px;margin:0;opacity:.85}
 .empty{color:var(--mute);font-size:14px;margin:0}
 #open{position:fixed;top:12px;right:12px;z-index:10;background:rgb(13 35 24/.9)}
-#exit{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:20;background:rgb(13 35 24/.92)}
+#sbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:20;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;background:rgb(13 35 24/.94);border:1px solid var(--line);border-radius:14px;padding:6px;width:max-content;max-width:calc(100vw - 24px)}
+#nudge{display:flex;gap:6px;align-items:center}#nudge .nl{color:var(--gold);font-weight:800;padding:0 4px}#nudge button{min-width:44px;padding:0 8px;font-size:18px}#nudge #nreset{font-size:14px}
 body.show #panel,body.show #ov,body.show #handles,body.show #open{display:none}
 body.nopanel #panel{display:none}
 [hidden]{display:none!important}
@@ -129,7 +130,7 @@ body.show #zbar{display:none}
 <button id="open" hidden>Controls</button>
 <div id="zbar" aria-label="Zoom"><button id="zout" aria-label="Zoom out">−</button><span id="zlbl">100%</span><button id="zin" aria-label="Zoom in">+</button></div>
 <div id="tip" hidden></div>
-<button id="exit" hidden>Back to editing</button>
+<div id="sbar" hidden><button id="exit">Back to editing</button><span id="nudge"><span class="nl">Line up</span><button data-d="0,-1" aria-label="Move picture up">↑</button><button data-d="0,1" aria-label="Move picture down">↓</button><button data-d="-1,0" aria-label="Move picture left">←</button><button data-d="1,0" aria-label="Move picture right">→</button><button id="nreset">Auto</button></span></div>
 
 <script>
 {
@@ -238,11 +239,16 @@ const rt=new Map(),media=new Map();
 const get=id=>shapes.find(s=>s.id===id);
 let zoom=1,together=false,undoStack=[];const ZS=[1,.75,.5,.35];
 const Z=()=>mode==='show'?1:zoom;
-const px=(sh,z=Z())=>sh.p.map(([x,y])=>[(.5+(x-.5)*z)*innerWidth,(.5+(y-.5)*z)*innerHeight]);
+// During a full-screen show the page grows by the bars that vanished. Shapes keep the exact pixel size
+// they had while editing and shift by where the old page sat on the screen, so the mirrored picture doesn't move.
+let editW=innerWidth,editH=innerHeight,cal={},auto={x:0,y:0},probe=null;
+const FS=()=>mode==='show'&&!!document.fullscreenElement,ckey=()=>screen.width+'x'+screen.height,off=()=>cal[ckey()]||auto;
+function fsAuto(){const dX=innerWidth-editW,dY=innerHeight-editH;auto={x:probe&&probe.x>0&&probe.x<=dX+1?probe.x:0,y:probe&&probe.y>0&&probe.y<=dY+1?probe.y:Math.max(0,dY)}}
+const px=(sh,z=Z())=>{const v=FS()?{W:editW,H:editH,...off()}:{W:innerWidth,H:innerHeight,x:0,y:0};return sh.p.map(([x,y])=>[(.5+(x-.5)*z)*v.W+v.x,(.5+(y-.5)*z)*v.H+v.y])};
 const toF=(cx,cy)=>{const z=Z();return[clamp(.5+(cx/innerWidth-.5)/z,-1,2),clamp(.5+(cy/innerHeight-.5)/z,-1,2)]};
 
-function save(){try{localStorage.setItem(KEY,JSON.stringify({shapes,autoSec,zoom,together}))}catch{}}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.shapes)){shapes=d.shapes.filter(s=>FX[s.fx]&&s.p?.length===4);autoSec=+d.autoSec||0;zoom=ZS.includes(+d.zoom)?+d.zoom:1;together=!!d.together}}catch{}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({shapes,autoSec,zoom,together,cal}))}catch{}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.shapes)){shapes=d.shapes.filter(s=>FX[s.fx]&&s.p?.length===4);autoSec=+d.autoSec||0;zoom=ZS.includes(+d.zoom)?+d.zoom:1;together=!!d.together;cal=d.cal&&typeof d.cal==='object'?d.cal:{}}}catch{}
   if(!shapes.length)shapes=[mk('greeting',[[.2,.22],[.8,.22],[.8,.62],[.2,.62]])];nextId=Math.max(0,...shapes.map(s=>s.id))+1}
 function mk(fx,p){return{id:nextId++,fx,p,speed:1,bright:1,text:'Merry Christmas',color:'#ffb35c'}}
 
@@ -353,9 +359,16 @@ $('open').onclick=()=>{body.classList.remove('nopanel');$('open').hidden=true};
 
 let tipT;async function startShow(){mode='show';body.classList.add('show');shapes.forEach(place);$('open').hidden=true;try{await document.documentElement.requestFullscreen?.({navigationUI:'hide'})}catch{}
   if(!document.fullscreenElement){$('tip').textContent='This view didn’t allow full screen, so the bars around it will show on the projector. Open this page’s link in Chrome rather than inside the Claude app, then tap Start the show again.';$('tip').hidden=false;clearTimeout(tipT);tipT=setTimeout(()=>$('tip').hidden=true,9000)}try{wake=await navigator.wakeLock?.request('screen')}catch{}}
-function endShow(){$('tip').hidden=true;mode='edit';body.classList.remove('show');$('exit').hidden=true;$('open').hidden=!body.classList.contains('nopanel');try{if(document.fullscreenElement)document.exitFullscreen()}catch{}try{wake?.release()}catch{}wake=null;shapes.forEach(place);drawOv()}
+function endShow(){$('tip').hidden=true;mode='edit';body.classList.remove('show');$('sbar').hidden=true;$('open').hidden=!body.classList.contains('nopanel');try{if(document.fullscreenElement)document.exitFullscreen()}catch{}try{wake?.release()}catch{}wake=null;shapes.forEach(place);drawOv()}
 $('show').onclick=startShow;$('exit').onclick=e=>{e.stopPropagation();endShow()};
-let exitT;addEventListener('pointerdown',e=>{if(mode!=='show'||e.target.id==='exit')return;$('exit').hidden=false;clearTimeout(exitT);exitT=setTimeout(()=>$('exit').hidden=true,3500)});
+let exitT;const barUp=()=>{$('sbar').hidden=false;$('nudge').hidden=!document.fullscreenElement;clearTimeout(exitT);exitT=setTimeout(()=>$('sbar').hidden=true,4000)};
+addEventListener('pointerdown',e=>{if(mode==='show'){barUp();return}if(!document.fullscreenElement&&e.isPrimary&&(e.screenX||e.screenY))probe={x:e.screenX-e.clientX,y:e.screenY-e.clientY}},true);
+function nudge(dx,dy){const k=ckey(),o=cal[k]||{...auto};o.x+=dx*2;o.y+=dy*2;cal[k]=o;shapes.forEach(place);save();barUp()}
+let rep;const stopRep=()=>{clearTimeout(rep);clearInterval(rep)};
+$('nudge').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-d]');if(!b)return;e.preventDefault();const[dx,dy]=b.dataset.d.split(',').map(Number);nudge(dx,dy);stopRep();rep=setTimeout(()=>{rep=setInterval(()=>nudge(dx,dy),60)},350)});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>$('nudge').addEventListener(ev,stopRep));
+$('nreset').onclick=()=>{delete cal[ckey()];shapes.forEach(place);save();barUp()};
+document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)fsAuto();shapes.forEach(place);updOv()});
 document.addEventListener('visibilitychange',async()=>{if(mode==='show'&&document.visibilityState==='visible'){try{wake=await navigator.wakeLock?.request('screen')}catch{}}});
 
 addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;
@@ -366,7 +379,7 @@ addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))retu
   if(e.key==='h'||e.key==='H'){body.classList.contains('nopanel')?$('open').click():$('hide').click();return}
   const sh=get(sel),m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!sh||!m||mode==='show')return;e.preventDefault();
   const st=e.shiftKey?10:1,dx=m[0]*st/innerWidth,dy=m[1]*st/innerHeight;const mv=act===null&&together?shapes:[sh];mv.forEach(s=>{s.p=s.p.map(([x,y],i)=>act===null||act===i||s!==sh?[x+dx,y+dy]:[x,y]);place(s)});updOv();save()});
-addEventListener('resize',()=>{shapes.forEach(refit);updOv()});
+addEventListener('resize',()=>{if(!document.fullscreenElement){editW=innerWidth;editH=innerHeight}else fsAuto();shapes.forEach(refit);updOv()});
 
 let last=performance.now();
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
