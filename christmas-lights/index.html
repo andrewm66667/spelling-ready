@@ -27,7 +27,9 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font:600 15px/1.
 .h{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;display:grid;place-items:center;cursor:grab;pointer-events:auto;touch-action:none}
 .h::after{content:"";width:16px;height:16px;border-radius:50%;background:var(--gold);border:3px solid #000;box-shadow:0 0 0 2px var(--gold),0 0 14px var(--gold)}
 .h.act::after{background:#fff}
-#panel{position:fixed;top:12px;right:12px;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:rgb(13 35 24/.95);border:1px solid var(--line);border-radius:18px;padding:16px 16px 18px;box-shadow:0 20px 50px #000a;z-index:10;touch-action:pan-y;user-select:auto}
+#panel{position:fixed;top:0;bottom:0;left:0;width:min(360px,88vw);overflow-y:auto;overscroll-behavior:contain;background:rgb(13 35 24/.97);border-right:1px solid var(--line);padding:14px 16px calc(24px + env(safe-area-inset-bottom));box-shadow:20px 0 50px #000a;z-index:12;touch-action:pan-y;user-select:auto;transform:translateX(-105%);transition:transform .25s ease;visibility:hidden}
+body.drawer #panel{transform:none;visibility:visible}
+#scrim{position:fixed;inset:0;z-index:11;background:transparent}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px}
 h1{font:700 34px/1.05 "Mountains of Christmas",cursive;color:var(--gold);margin:0}
 .bulbs{height:12px;margin:8px 0 12px;background:radial-gradient(circle,var(--red) 3.5px,transparent 4.5px) 0 0/27px 12px,radial-gradient(circle,var(--gold) 3.5px,transparent 4.5px) 9px 0/27px 12px,radial-gradient(circle,var(--green) 3.5px,transparent 4.5px) 18px 0/27px 12px;border-top:1px solid #2d5a40;background-position-y:4px}
@@ -52,11 +54,9 @@ label.file input{position:absolute;opacity:0;width:1px;height:1px}
 .note{color:var(--mute);font-size:13px;margin:6px 0 0}
 .hint{color:var(--ink);font-size:14px;margin:0;opacity:.85}
 .empty{color:var(--mute);font-size:14px;margin:0}
-#open{position:fixed;top:12px;right:12px;z-index:10;background:rgb(13 35 24/.9)}
 #sbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:20;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;background:rgb(13 35 24/.94);border:1px solid var(--line);border-radius:14px;padding:6px;width:max-content;max-width:calc(100vw - 24px)}
 #nudge{display:flex;gap:6px;align-items:center}#nudge .nl{color:var(--gold);font-weight:800;padding:0 4px}#nudge button{min-width:44px;padding:0 8px;font-size:18px}#nudge #nreset{font-size:14px}
-body.show #panel,body.show #ov,body.show #handles,body.show #open{display:none}
-body.nopanel #panel{display:none}
+body.show #panel,body.show #ov,body.show #handles,body.show #dock,body.show #scrim{display:none}
 [hidden]{display:none!important}
 textarea{font:600 16px/1.4 Nunito,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#06170e;color:var(--ink);width:100%;resize:vertical}
 input,textarea{user-select:text;-webkit-user-select:text}
@@ -71,11 +71,18 @@ input,textarea{user-select:text;-webkit-user-select:text}
 #list .x{flex:none;width:48px;padding:0;color:#ff9a9a;font-size:22px;line-height:1}
 .h2row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:18px 0 8px}.h2row h2{margin:0}.h2row button{min-height:36px;font-size:13px}
 .chk{display:flex;align-items:center;gap:10px;color:var(--ink);min-height:44px;cursor:pointer}.chk input{width:22px;height:22px;accent-color:var(--gold)}
-#zbar{position:fixed;left:12px;bottom:12px;z-index:9;display:flex;gap:6px;align-items:center;background:rgb(13 35 24/.92);border:1px solid var(--line);border-radius:14px;padding:6px}
-#zbar span{min-width:52px;text-align:center;font-weight:800;color:var(--gold)}#zbar button{width:44px;padding:0;font-size:22px}
-body.show #zbar{display:none}
-@media(max-width:600px){body:not(.nopanel) #zbar{bottom:auto;top:12px}}
-@media(max-width:600px){#panel{top:auto;bottom:0;right:0;left:0;width:auto;max-height:52vh;border-radius:18px 18px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}h1{font-size:30px}}
+#dock{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:flex;flex-wrap:wrap-reverse;justify-content:center;gap:6px;width:max-content;max-width:calc(100vw - 16px)}
+body.dtop #dock{bottom:auto;top:10px;flex-wrap:wrap}
+.grp{display:flex;gap:4px;align-items:center;background:rgb(13 35 24/.94);border:1px solid var(--line);border-radius:14px;padding:4px;box-shadow:0 8px 24px #0008}
+.grp button{min-width:44px;padding:0 10px}.grp .ic{font-size:22px;padding:0;width:44px}
+#zlbl{min-width:46px;text-align:center;font-weight:800;color:var(--gold);font-size:14px}
+#ctxName{display:flex;align-items:center;gap:8px;max-width:46vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-color:var(--gold)}#ctxName i{width:12px;height:12px;border-radius:50%;flex:none;background:var(--c)}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#06170e;border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:6px;position:sticky;top:-14px;z-index:1}
+.tabs button{border:0;background:transparent;min-height:40px;font-size:14px;padding:0 4px}.tabs button.on{background:var(--gold);color:#201604}
+#pre{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgb(0 0 0/.6);padding:16px}
+#pre>div{width:min(440px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--pine);border:1px solid var(--gold);border-radius:18px;padding:18px}
+#pre h2{font:700 30px/1.05 "Mountains of Christmas",cursive;margin:0 0 8px}#pre ol{margin:0;padding-left:22px;display:grid;gap:8px}#pre b{color:var(--gold)}
+@media(max-width:600px){h1{font-size:30px}}
 </style>
 </head>
 <body>
@@ -83,20 +90,13 @@ body.show #zbar{display:none}
 <svg id="ov" aria-label="Shape outlines"></svg>
 <div id="handles"></div>
 
-<aside id="panel" aria-label="Controls">
-  <header><h1>Holly Beam</h1><button id="hide" class="ghost">Hide</button></header>
+<aside id="panel" aria-label="Menu">
+  <header><h1>Holly Beam</h1><button id="hide" class="ghost">Close</button></header>
   <div class="bulbs" aria-hidden="true"></div>
-  <p class="hint">Mirror or cast this screen to your projector and point it at the house. Add a shape for each window, door or wall, then drag the gold corners until it fits.</p>
-  <div class="row" style="margin-top:12px"><button id="add">Add shape</button><button id="show" class="primary">Start the show</button></div>
+  <nav class="tabs"><button data-tab="shape" class="on">Shape</button><button data-tab="shapes">All shapes</button><button data-tab="show">Show</button></nav>
 
-  <label style="margin-top:14px">View size (zoom out to reach shapes near or past the edges)<span class="seg" id="zoom"><button data-z="1">100%</button><button data-z="0.75">75%</button><button data-z="0.5">50%</button><button data-z="0.35">35%</button></span></label>
-  <p class="note">Zooming shrinks the projected picture too while you edit. The blue box is the projector's real edge. The show always plays at 100%.</p>
-
-  <div class="h2row"><h2>Shapes</h2><button id="undo" class="ghost" hidden>Undo delete</button></div>
-  <ul id="list"></ul>
-
-  <h2>Selected shape</h2>
-  <p class="empty" id="none">Tap a shape's outline to change what it shows.</p>
+  <section data-pane="shape">
+  <p class="empty" id="none" style="margin-top:12px">Tap a shape's outline on the screen, or pick one under All shapes, to change what it shows.</p>
   <div id="selbox">
     <div class="fx" id="fx"></div>
     <label id="textRow">Message<input type="text" id="text" maxlength="40" autocomplete="off"></label>
@@ -115,20 +115,46 @@ body.show #zbar{display:none}
     <p class="note" id="lookNote" style="margin:0 0 8px">Set up a look above, then tap Add this look. With two or more, the shape plays them in turn.</p>
     <ul id="looks"></ul>
     <div class="row"><button id="addLook">Add this look</button><select id="secs" aria-label="Time per look" style="flex:1 1 140px;width:auto"><option value="8">8 seconds each</option><option value="15">15 seconds each</option><option value="20">20 seconds each</option><option value="30">30 seconds each</option><option value="60">1 minute each</option></select></div>
-    <div class="row" style="margin-top:12px"><button id="smaller">Smaller</button><button id="bigger">Bigger</button></div>
-    <div class="row" style="margin-top:8px"><button id="dup">Duplicate</button><button id="front">To front</button><button id="del" class="danger">Delete</button></div>
+        <div class="row" style="margin-top:8px"><button id="dup">Duplicate</button><button id="front">To front</button><button id="del" class="danger">Delete</button></div>
   </div>
+  </section>
 
-  <h2>Whole show</h2>
-  <label>Change effects automatically<select id="auto"><option value="0">Off</option><option value="15">Every 15 seconds</option><option value="30">Every 30 seconds</option><option value="60">Every minute</option><option value="300">Every 5 minutes</option></select></label>
+  <section data-pane="shapes" hidden>
+  <p class="hint" style="margin-top:12px">Mirror this screen to your projector and point it at the house. Add a shape for each window, door or wall, then close this menu and drag the gold corners until each one fits.</p>
+  <div class="row" style="margin-top:12px"><button id="add2">Add shape</button></div>
+  <div class="h2row"><h2>Shapes</h2><button id="undo" class="ghost" hidden>Undo delete</button></div>
+  <ul id="list"></ul>
+  <label style="margin-top:14px">View size (zoom out to reach shapes near or past the edges)<span class="seg" id="zoom"><button data-z="1">100%</button><button data-z="0.75">75%</button><button data-z="0.5">50%</button><button data-z="0.35">35%</button></span></label>
+  <p class="note">Zooming shrinks the projected picture too while you edit. The blue box is the projector's real edge. The show always plays at 100%.</p>
   <label class="chk"><input type="checkbox" id="together">Move and resize all shapes together</label>
   <div class="row"><button id="allSmaller">Shrink everything</button><button id="allBigger">Grow everything</button></div>
-  <p class="note">Shapes set to Warm glow or a photo/video keep theirs.</p>
+  <label class="chk"><input type="checkbox" id="dockTop">Put the toolbar at the top of the screen</label>
+  </section>
+
+  <section data-pane="show" hidden>
+  <div class="row" style="margin-top:12px"><button id="show" class="primary">Start the show</button></div>
+  <label>Change effects automatically<select id="auto"><option value="0">Off</option><option value="15">Every 15 seconds</option><option value="30">Every 30 seconds</option><option value="60">Every minute</option><option value="300">Every 5 minutes</option></select></label>
+  <p class="note">Shapes set to Warm glow, a photo/video, or their own slideshow keep theirs.</p>
+  <label class="chk"><input type="checkbox" id="preOn">Show the "Before the show" checklist</label>
   <div class="row" style="margin-top:12px"><button id="reset" class="ghost danger">Start over</button></div>
-  <p class="note">Tip: tap a corner, then use the arrow keys to nudge it (hold Shift for bigger steps). Delete removes the selected shape, Ctrl+Z brings it back. Press + or − to zoom, S to start the show, Esc to stop, H to hide this card.</p>
+  <p class="note">With a keyboard: tap a corner, then use the arrow keys to nudge it (Shift for bigger steps). Delete removes the selected shape, Ctrl+Z brings it back. + and − zoom, S starts the show, Esc stops it, M opens this menu.</p>
+  </section>
 </aside>
-<button id="open" hidden>Controls</button>
-<div id="zbar" aria-label="Zoom"><button id="zout" aria-label="Zoom out">−</button><span id="zlbl">100%</span><button id="zin" aria-label="Zoom in">+</button></div>
+<div id="scrim" hidden></div>
+<div id="dock">
+  <div class="grp"><button id="open" aria-label="Open menu">Menu</button><button id="add">Add</button><button id="zout" class="ic" aria-label="Zoom out">−</button><span id="zlbl">100%</span><button id="zin" class="ic" aria-label="Zoom in">+</button><button id="show2" class="primary">Show</button></div>
+  <div class="grp" id="ctx" hidden><button id="ctxName"><i></i><span></span></button><button id="smaller">Smaller</button><button id="bigger">Bigger</button><button id="ctxDel" class="danger">Delete</button></div>
+</div>
+<div id="pre" hidden><div>
+  <h2>Before the show</h2>
+  <ol>
+    <li><b>Turn on Do Not Disturb</b> so messages don't pop up on the house. Swipe down from the top of the phone and tap Do Not Disturb. A web page can't switch it on for you.</li>
+    <li><b>Plug in the charger.</b> The screen stays on for the whole show.</li>
+    <li><b>Lock the rotation</b> so the picture doesn't flip if the phone gets bumped.</li>
+  </ol>
+  <label class="chk"><input type="checkbox" id="preSkip">Don't show this again</label>
+  <div class="row" style="margin-top:8px"><button id="preCancel" class="ghost">Not yet</button><button id="preGo" class="primary">Start the show</button></div>
+</div></div>
 <div id="tip" hidden></div>
 <div id="sbar" hidden><button id="exit">Back to editing</button><span id="nudge"><span class="nl">Line up</span><button data-d="0,-1" aria-label="Move picture up">↑</button><button data-d="0,1" aria-label="Move picture down">↓</button><button data-d="-1,0" aria-label="Move picture left">←</button><button data-d="1,0" aria-label="Move picture right">→</button><button id="nreset">Auto</button></span></div>
 
@@ -237,7 +263,7 @@ const CYCLE=Object.keys(FX).filter(k=>!['media','glow','ai'].includes(k));
 let shapes=[],sel=null,mode='edit',autoSec=0,lastAuto=performance.now(),nextId=1,drag=null,act=null,wake=null;
 const rt=new Map(),media=new Map();
 const get=id=>shapes.find(s=>s.id===id);
-let zoom=1,together=false,undoStack=[];const ZS=[1,.75,.5,.35];
+let zoom=1,together=false,undoStack=[],dockTop=false,preOn=true;const ZS=[1,.75,.5,.35];
 const Z=()=>mode==='show'?1:zoom;
 // During a full-screen show the page grows by the bars that vanished. Shapes keep the exact pixel size
 // they had while editing and shift by where the old page sat on the screen, so the mirrored picture doesn't move.
@@ -247,8 +273,8 @@ function fsAuto(){const dX=innerWidth-editW,dY=innerHeight-editH;auto={x:probe&&
 const px=(sh,z=Z())=>{const v=FS()?{W:editW,H:editH,...off()}:{W:innerWidth,H:innerHeight,x:0,y:0};return sh.p.map(([x,y])=>[(.5+(x-.5)*z)*v.W+v.x,(.5+(y-.5)*z)*v.H+v.y])};
 const toF=(cx,cy)=>{const z=Z();return[clamp(.5+(cx/innerWidth-.5)/z,-1,2),clamp(.5+(cy/innerHeight-.5)/z,-1,2)]};
 
-function save(){try{localStorage.setItem(KEY,JSON.stringify({shapes,autoSec,zoom,together,cal}))}catch{}}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.shapes)){shapes=d.shapes.filter(s=>FX[s.fx]&&s.p?.length===4);autoSec=+d.autoSec||0;zoom=ZS.includes(+d.zoom)?+d.zoom:1;together=!!d.together;cal=d.cal&&typeof d.cal==='object'?d.cal:{}}}catch{}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({shapes,autoSec,zoom,together,cal,dockTop,preOn}))}catch{}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.shapes)){shapes=d.shapes.filter(s=>FX[s.fx]&&s.p?.length===4);autoSec=+d.autoSec||0;zoom=ZS.includes(+d.zoom)?+d.zoom:1;together=!!d.together;cal=d.cal&&typeof d.cal==='object'?d.cal:{};dockTop=!!d.dockTop;preOn=d.preOn!==false}}catch{}
   if(!shapes.length)shapes=[mk('greeting',[[.2,.22],[.8,.22],[.8,.62],[.2,.62]])];nextId=Math.max(0,...shapes.map(s=>s.id))+1}
 function mk(fx,p){return{id:nextId++,fx,p,speed:1,bright:1,text:'Merry Christmas',color:'#ffb35c'}}
 
@@ -277,7 +303,8 @@ function updOv(){const fr=ov.querySelector('.frame'),tx=ov.querySelector('text')
   const sh=get(sel);if(sh){const p=px(sh);hl.querySelectorAll('.h').forEach((d,i)=>{d.style.left=p[i][0]+'px';d.style.top=p[i][1]+'px'})}}
 
 function listUI(){$('list').innerHTML=shapes.length?shapes.map((s,i)=>`<li data-id="${s.id}" class="${s.id===sel?'on':''}"><button class="pick"><i style="--c:${FX[s.fx].c}"></i>${i+1}. ${FX[s.fx].name}</button><button class="x" aria-label="Delete shape ${i+1}">×</button></li>`).join(''):'<li class="empty">No shapes yet. Tap Add shape.</li>';$('undo').hidden=!undoStack.length}
-function panel(){listUI();const sh=get(sel);$('none').hidden=!!sh;$('selbox').hidden=!sh;if(!sh)return;
+function panel(){listUI();const sh=get(sel);$('none').hidden=!!sh;$('selbox').hidden=!sh;$('ctx').hidden=!sh;if(!sh)return;
+  $('ctxName').style.setProperty('--c',FX[sh.fx].c);$('ctxName').querySelector('span').textContent=(shapes.indexOf(sh)+1)+'. '+FX[sh.fx].name;
   $('fx').innerHTML=Object.entries(FX).map(([k,f])=>`<button data-fx="${k}" class="${k===sh.fx?'on':''}"><i style="--c:${f.c}"></i>${f.name}</button>`).join('');
   $('textRow').hidden=sh.fx!=='greeting';$('colorRow').hidden=sh.fx!=='glow';$('mediaRow').hidden=$('mediaNote').hidden=sh.fx!=='media';
   $('aiRow').hidden=sh.fx!=='ai';$('aiEditRow').hidden=!sh.svg;if(document.activeElement!==$('aiText'))$('aiText').value=sh.prompt||'';aiUI();
@@ -341,7 +368,7 @@ $('front').onclick=()=>{const s=get(sel);if(!s)return;shapes=shapes.filter(x=>x!
 function del(id){const i=shapes.findIndex(s=>s.id===id);if(i<0)return;const sh=shapes[i];undoStack.push([sh,i]);if(undoStack.length>20)undoStack.shift();drop(id);shapes.splice(i,1);shapes.forEach(place);if(sel===id){act=null;sel=null}drawOv();panel();save()}
 function undo(){const u=undoStack.pop();if(!u)return;const[sh,i]=u;shapes.splice(Math.min(i,shapes.length),0,sh);build(sh);shapes.forEach(place);select(sh.id);save()}
 $('del').onclick=()=>sel&&del(sel);$('undo').onclick=undo;
-$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=+b.closest('li').dataset.id;b.classList.contains('x')?del(id):select(id)});
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=+b.closest('li').dataset.id;if(b.classList.contains('x'))del(id);else{select(id);tab('shape')}});
 function scale(f,all){const ts=all?shapes:[get(sel)].filter(Boolean);if(!ts.length)return;const pts=ts.flatMap(s=>s.p),cx=pts.reduce((a,q)=>a+q[0],0)/pts.length,cy=pts.reduce((a,q)=>a+q[1],0)/pts.length;
   ts.forEach(s=>{s.p=s.p.map(([x,y])=>[cx+(x-cx)*f,cy+(y-cy)*f]);refit(s)});updOv();save()}
 $('smaller').onclick=()=>scale(.92,together);$('bigger').onclick=()=>scale(1.08,together);
@@ -354,13 +381,23 @@ $('zout').onclick=()=>zstep(1);$('zin').onclick=()=>zstep(-1);
 $('auto').onchange=e=>{autoSec=+e.target.value;lastAuto=performance.now();save()};
 let armed=0;$('reset').onclick=e=>{const b=e.currentTarget;if(Date.now()-armed>3000){armed=Date.now();b.textContent='Tap again to clear every shape';setTimeout(()=>b.textContent='Start over',3000);return}
   shapes.forEach(s=>drop(s.id));shapes=[];nextId=1;load();shapes.forEach(build);select(shapes[0].id);b.textContent='Start over';armed=0;save()};
-$('hide').onclick=()=>{body.classList.add('nopanel');$('open').hidden=false};
-$('open').onclick=()=>{body.classList.remove('nopanel');$('open').hidden=true};
+function drawer(open,t){body.classList.toggle('drawer',open);$('scrim').hidden=!open;if(t)tab(t)}
+function tab(t){document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);$('panel').scrollTop=0}
+$('hide').onclick=$('scrim').onclick=()=>drawer(false);
+$('open').onclick=()=>drawer(!body.classList.contains('drawer'),sel?'shape':'shapes');
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)tab(b.dataset.tab)});
+$('ctxName').onclick=()=>drawer(true,'shape');$('ctxDel').onclick=()=>sel&&del(sel);
+$('add2').onclick=()=>{$('add').click();drawer(false)};
+$('dockTop').onchange=e=>{dockTop=e.target.checked;body.classList.toggle('dtop',dockTop);save()};
+$('preOn').onchange=e=>{preOn=e.target.checked;save()};
+function preShow(){if(!preOn)return startShow();$('preSkip').checked=false;$('pre').hidden=false}
+$('preCancel').onclick=()=>$('pre').hidden=true;
+$('preGo').onclick=()=>{$('pre').hidden=true;if($('preSkip').checked){preOn=false;$('preOn').checked=false;save()}startShow()};
 
-let tipT;async function startShow(){mode='show';body.classList.add('show');shapes.forEach(place);$('open').hidden=true;try{await document.documentElement.requestFullscreen?.({navigationUI:'hide'})}catch{}
+let tipT;async function startShow(){drawer(false);mode='show';body.classList.add('show');shapes.forEach(place);try{await document.documentElement.requestFullscreen?.({navigationUI:'hide'})}catch{}
   if(!document.fullscreenElement){$('tip').textContent='This view didn’t allow full screen, so the bars around it will show on the projector. Open this page’s link in Chrome rather than inside the Claude app, then tap Start the show again.';$('tip').hidden=false;clearTimeout(tipT);tipT=setTimeout(()=>$('tip').hidden=true,9000)}try{wake=await navigator.wakeLock?.request('screen')}catch{}}
-function endShow(){$('tip').hidden=true;mode='edit';body.classList.remove('show');$('sbar').hidden=true;$('open').hidden=!body.classList.contains('nopanel');try{if(document.fullscreenElement)document.exitFullscreen()}catch{}try{wake?.release()}catch{}wake=null;shapes.forEach(place);drawOv()}
-$('show').onclick=startShow;$('exit').onclick=e=>{e.stopPropagation();endShow()};
+function endShow(){$('tip').hidden=true;mode='edit';body.classList.remove('show');$('sbar').hidden=true;try{if(document.fullscreenElement)document.exitFullscreen()}catch{}try{wake?.release()}catch{}wake=null;shapes.forEach(place);drawOv()}
+$('show').onclick=$('show2').onclick=preShow;$('exit').onclick=e=>{e.stopPropagation();endShow()};
 let exitT;const barUp=()=>{$('sbar').hidden=false;$('nudge').hidden=!document.fullscreenElement;clearTimeout(exitT);exitT=setTimeout(()=>$('sbar').hidden=true,4000)};
 addEventListener('pointerdown',e=>{if(mode==='show'){barUp();return}if(!document.fullscreenElement&&e.isPrimary&&(e.screenX||e.screenY))probe={x:e.screenX-e.clientX,y:e.screenY-e.clientY}},true);
 function nudge(dx,dy){const k=ckey(),o=cal[k]||{...auto};o.x+=dx*2;o.y+=dy*2;cal[k]=o;shapes.forEach(place);save();barUp()}
@@ -372,11 +409,11 @@ document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)
 document.addEventListener('visibilitychange',async()=>{if(mode==='show'&&document.visibilityState==='visible'){try{wake=await navigator.wakeLock?.request('screen')}catch{}}});
 
 addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;
-  if(e.key==='Escape'&&mode==='show')return endShow();if(e.key==='s'||e.key==='S'){mode==='show'?endShow():startShow();return}
+  if(e.key==='Escape'&&mode==='show')return endShow();if(e.key==='Escape'&&body.classList.contains('drawer'))return drawer(false);if(e.key==='s'||e.key==='S'){mode==='show'?endShow():startShow();return}
   if((e.key==='z'||e.key==='Z')&&(e.ctrlKey||e.metaKey)){e.preventDefault();undo();return}
   if(mode!=='show'&&(e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();del(sel);return}
   if(mode!=='show'&&(e.key==='-'||e.key==='_')){zstep(1);return}if(mode!=='show'&&(e.key==='+'||e.key==='=')){zstep(-1);return}
-  if(e.key==='h'||e.key==='H'){body.classList.contains('nopanel')?$('open').click():$('hide').click();return}
+  if(e.key==='m'||e.key==='M'||e.key==='h'||e.key==='H'){$('open').click();return}
   const sh=get(sel),m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!sh||!m||mode==='show')return;e.preventDefault();
   const st=e.shiftKey?10:1,dx=m[0]*st/innerWidth,dy=m[1]*st/innerHeight;const mv=act===null&&together?shapes:[sh];mv.forEach(s=>{s.p=s.p.map(([x,y],i)=>act===null||act===i||s!==sh?[x+dx,y+dy]:[x,y]);place(s)});updOv();save()});
 addEventListener('resize',()=>{if(!document.fullscreenElement){editW=innerWidth;editH=innerHeight}else fsAuto();shapes.forEach(refit);updOv()});
@@ -388,7 +425,7 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
     if(sh.list?.length>1){r.clock=(r.clock||0)+dt;const i=Math.floor(r.clock/(sh.secs||15))%sh.list.length;if(i!==r.li){r.li=i;applyLook(sh,sh.list[i]);if(sel===sh.id)panel()}}const d=dt*sh.speed;r.time+=d;try{r.draw(r.ctx,r.time,d)}catch(err){}}
   requestAnimationFrame(frame)}
 
-load();$('together').checked=together;shapes.forEach(build);select(shapes[0]?.id??null);setZoom(zoom);document.fonts?.load('700 60px "Mountains of Christmas"').catch(()=>{});requestAnimationFrame(frame);
+load();$('together').checked=together;$('dockTop').checked=dockTop;body.classList.toggle('dtop',dockTop);$('preOn').checked=preOn;shapes.forEach(build);select(shapes[0]?.id??null);setZoom(zoom);document.fonts?.load('700 60px "Mountains of Christmas"').catch(()=>{});requestAnimationFrame(frame);
 }
 </script>
 </body>
