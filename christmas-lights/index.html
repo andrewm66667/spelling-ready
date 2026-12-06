@@ -57,6 +57,12 @@ label.file input{position:absolute;opacity:0;width:1px;height:1px}
 body.show #panel,body.show #ov,body.show #handles,body.show #open{display:none}
 body.nopanel #panel{display:none}
 [hidden]{display:none!important}
+textarea{font:600 16px/1.4 Nunito,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#06170e;color:var(--ink);width:100%;resize:vertical}
+input,textarea{user-select:text;-webkit-user-select:text}
+.shape svg{display:block;background:#000}
+#looks{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}#looks li{display:flex;gap:6px}#looks .pick{flex:1;text-align:left;font-size:14px}#looks li.on .pick{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}#looks .x{flex:none;width:48px;padding:0;color:#ff9a9a;font-size:22px}
+#tip{position:fixed;left:50%;top:16px;transform:translateX(-50%);width:min(520px,calc(100vw - 32px));z-index:20;background:rgb(13 35 24/.95);border:1px solid var(--gold);border-radius:14px;padding:12px 14px;font-size:15px}
+.ai{border:1px solid #5b4a8a;border-radius:14px;padding:4px 12px 12px;margin-top:12px;background:rgb(60 40 110/.18)}
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:4px}.seg button{padding:0 4px}.seg button.on{background:var(--gold);color:#201604;border-color:var(--gold)}
 #list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 #list li{display:flex;gap:6px}#list .pick{flex:1;display:flex;align-items:center;gap:8px;text-align:left;font-size:14px}#list .pick i{width:12px;height:12px;border-radius:50%;flex:none;background:var(--c)}
@@ -94,10 +100,20 @@ body.show #zbar{display:none}
     <div class="fx" id="fx"></div>
     <label id="textRow">Message<input type="text" id="text" maxlength="40" autocomplete="off"></label>
     <label id="colorRow">Glow colour<input type="color" id="color"></label>
-    <label id="mediaRow" class="file" style="margin-top:12px">Choose photo or video<input type="file" id="media" accept="image/*,video/*"></label>
-    <p class="note" id="mediaNote">Photos and videos stay on this device and need choosing again after a reload.</p>
+    <label id="mediaRow" class="file" style="margin-top:12px">Choose photos or a video<input type="file" id="media" accept="image/*,video/*" multiple></label>
+    <p class="note" id="mediaNote">Pick several photos to play them as a slideshow, 6 seconds each. Photos and videos stay on this device and need choosing again after a reload.</p>
+    <div class="ai" id="aiRow">
+      <label>Describe a scene and Claude will draw and animate it<textarea id="aiText" rows="3" placeholder="An elf climbing a candy cane and waving at the top, with snow falling"></textarea></label>
+      <label class="chk" id="aiEditRow"><input type="checkbox" id="aiEdit">Change the current drawing instead of starting fresh</label>
+      <div class="row"><button id="aiGo" class="primary">Draw it</button><button id="aiMic" hidden>Speak</button><button id="aiStop" hidden>Stop</button></div>
+      <p class="note" id="aiStatus" aria-live="polite"></p>
+    </div>
     <label>Speed<input type="range" id="speed" min="0.2" max="3" step="0.1"></label>
     <label>Brightness<input type="range" id="bright" min="0.1" max="1" step="0.05"></label>
+    <h2>Slideshow for this shape</h2>
+    <p class="note" id="lookNote" style="margin:0 0 8px">Set up a look above, then tap Add this look. With two or more, the shape plays them in turn.</p>
+    <ul id="looks"></ul>
+    <div class="row"><button id="addLook">Add this look</button><select id="secs" aria-label="Time per look" style="flex:1 1 140px;width:auto"><option value="8">8 seconds each</option><option value="15">15 seconds each</option><option value="20">20 seconds each</option><option value="30">30 seconds each</option><option value="60">1 minute each</option></select></div>
     <div class="row" style="margin-top:12px"><button id="smaller">Smaller</button><button id="bigger">Bigger</button></div>
     <div class="row" style="margin-top:8px"><button id="dup">Duplicate</button><button id="front">To front</button><button id="del" class="danger">Delete</button></div>
   </div>
@@ -112,6 +128,7 @@ body.show #zbar{display:none}
 </aside>
 <button id="open" hidden>Controls</button>
 <div id="zbar" aria-label="Zoom"><button id="zout" aria-label="Zoom out">−</button><span id="zlbl">100%</span><button id="zin" aria-label="Zoom in">+</button></div>
+<div id="tip" hidden></div>
 <button id="exit" hidden>Back to editing</button>
 
 <script>
@@ -133,6 +150,36 @@ function snowField(w,h){const s=Math.max(w,h)/600,n=clamp(Math.round(w*h/2600),6
     if(p.y>h+p.r){p.y=-p.r;p.x=rnd(0,w)}if(p.x<-5)p.x=w+5;if(p.x>w+5)p.x=-5;
     c.globalAlpha=.5+p.r/(8*s);c.beginPath();c.arc(p.x,p.y,p.r,0,6.283);c.fill()}c.globalAlpha=1}}
 
+function treeScene(w,h){const H=Math.min(h*.86,w*1.1),W=H*.72,cx=w/2,top=(h-H)/2+H*.08,base=top+H*.84,s=H/500,b=[];
+  for(let r=1;r<=9;r++){const y=top+(base-top)*r/9,half=W/2*r/9,n=r*2+1;for(let i=0;i<n;i++){const u=i/(n-1);b.push({x:cx-half+u*half*2+rnd(-4,4)*s,y:y-rnd(0,H*.04),c:PAL[(i+r)%PAL.length],p:rnd(0,6.3)})}}
+  const R=Math.max(4,16*s),sr=R*2.4;
+  return{cx,top,base,W,H,draw(c,t){black(c,w,h);c.fillStyle='#0f4a26';c.beginPath();c.moveTo(cx,top);c.lineTo(cx+W/2,base);c.lineTo(cx-W/2,base);c.closePath();c.fill();c.fillStyle='#5a3418';c.fillRect(cx-W*.07,base,W*.14,H*.1);
+    glowOn(c);for(const q of b){c.globalAlpha=.35+.65*(.5+.5*Math.sin(t*2.5+q.p));const sp=sprite(q.c,R);c.drawImage(sp,q.x-sp.width/2,q.y-sp.width/2)}
+    c.globalAlpha=.75+.25*Math.sin(t*3);const sp=sprite('#ffd36b',sr*1.7);c.drawImage(sp,cx-sp.width/2,top-sp.width/2);glowOff(c);
+    starPath(c,cx,top,sr,sr*.45,Math.sin(t*.8)*.15);c.fillStyle='#ffe28a';c.fill()}}}
+// Original elf character, drawn in a 100-unit-tall box with the feet at (0,0)
+function drawElf(c,x,y,S,o={}){c.save();c.translate(x,y);c.scale(S/100*(o.face||1),S/100);if(o.spin)c.rotate(Math.sin(o.spin*Math.PI)*.5);if(o.sit)c.translate(0,30);
+  c.lineCap=c.lineJoin='round';const sw=Math.sin((o.step||0)*6.283);
+  const leg=(hx,fx,fy)=>{c.lineWidth=7.5;c.strokeStyle='#e8213a';c.beginPath();c.moveTo(hx,-32);c.lineTo(fx,fy-4);c.stroke();c.strokeStyle='#fff';c.setLineDash([3,4.5]);c.stroke();c.setLineDash([]);
+    c.fillStyle='#1c9e46';c.beginPath();c.ellipse(fx+3,fy-3,7.5,4.5,0,0,6.283);c.fill();c.strokeStyle='#1c9e46';c.lineWidth=3;c.beginPath();c.moveTo(fx+9,fy-4);c.quadraticCurveTo(fx+14,fy-8,fx+11,fy-12);c.stroke();c.fillStyle='#ffd36b';c.beginPath();c.arc(fx+11,fy-12,2.2,0,6.283);c.fill()};
+  if(o.sit){leg(-6,-8+sw*3,-2-Math.max(0,sw)*7);leg(6,8-sw*3,-2-Math.max(0,-sw)*7)}
+  else if(o.climb){leg(-6,-10,-Math.max(0,sw)*14);leg(6,10,-Math.max(0,-sw)*14)}else{leg(-6,-8+sw*5,0);leg(6,8-sw*5,0)}
+  c.fillStyle='#1c9e46';c.beginPath();c.moveTo(-11,-61);c.lineTo(11,-61);c.lineTo(17,-31);c.lineTo(-17,-31);c.closePath();c.fill();
+  for(let i=0;i<4;i++){c.beginPath();c.moveTo(-17+i*8.5,-31.5);c.lineTo(-8.5+i*8.5,-31.5);c.lineTo(-12.75+i*8.5,-24);c.fill()}
+  c.fillStyle='#111';c.fillRect(-15,-41,30,5);c.strokeStyle='#ffd36b';c.lineWidth=1.8;c.strokeRect(-4,-42.5,8,8);
+  const arm=(sx,hx,hy)=>{c.strokeStyle='#1c9e46';c.lineWidth=6.5;c.beginPath();c.moveTo(sx,-56);c.lineTo(hx,hy);c.stroke();c.fillStyle='#f7c8a0';c.beginPath();c.arc(hx,hy,3.8,0,6.283);c.fill()};
+  if(o.climb){arm(-11,-15,sw>0?-80:-58);arm(11,15,sw>0?-58:-80)}
+  else if(o.arms){arm(-11,-24,-76);arm(11,24,-76)}
+  else{arm(-11,-17,-37);if(o.wave!=null){const a=-2.4+Math.sin(o.wave*9)*.45;arm(11,11+Math.cos(a)*20,-56+Math.sin(a)*20)}else arm(11,17,-37)}
+  c.fillStyle='#e8213a';c.fillRect(-11,-64,22,6);c.fillRect(4,-61,6,12);
+  c.fillStyle='#f7c8a0';for(const sd of[-1,1]){c.beginPath();c.moveTo(sd*9,-75);c.lineTo(sd*20,-81);c.lineTo(sd*9,-68);c.fill()}
+  c.beginPath();c.arc(0,-72,11.5,0,6.283);c.fill();
+  c.fillStyle='#ff8a8a';c.globalAlpha=.7;for(const sd of[-1,1]){c.beginPath();c.arc(sd*6.5,-68.5,2.3,0,6.283);c.fill()}c.globalAlpha=1;
+  c.fillStyle=c.strokeStyle='#2a1a10';c.lineWidth=1.6;for(const sd of[-1,1]){c.beginPath();if(o.blink){c.moveTo(sd*4-2,-73);c.lineTo(sd*4+2,-73);c.stroke()}else{c.arc(sd*4,-73,1.8,0,6.283);c.fill()}}
+  c.beginPath();c.arc(0,-69,4,.2*Math.PI,.8*Math.PI);c.stroke();
+  c.fillStyle='#1c9e46';c.beginPath();c.moveTo(-12.5,-79);c.quadraticCurveTo(-4,-104,17,-99);c.quadraticCurveTo(5,-95,12.5,-79);c.closePath();c.fill();
+  c.fillStyle='#fff';c.beginPath();c.roundRect?c.roundRect(-14,-82,28,6,3):c.rect(-14,-82,28,6);c.fill();c.fillStyle='#ffd36b';c.beginPath();c.arc(18,-99,3.8,0,6.283);c.fill();
+  c.restore()}
 function drawMsg(c,w,h,txt,t){txt=txt.trim()||'Merry Christmas';const F=s=>`700 ${s}px "Mountains of Christmas",cursive`;c.font=F(100);
   let lines=[txt];if(c.measureText(txt).width*h*.5/100>w*.9&&txt.includes(' ')){const mid=txt.length/2;let b=-1;for(let i=0;i<txt.length;i++)if(txt[i]===' '&&(b<0||Math.abs(i-mid)<Math.abs(b-mid)))b=i;lines=[txt.slice(0,b),txt.slice(b+1)]}
   const mw=Math.max(...lines.map(l=>c.measureText(l).width)),fs=Math.min(w*.9/mw*100,h*(lines.length>1?.36:.52));
@@ -148,14 +195,20 @@ const FX={
    const R=26*s;
    return(c,t)=>{black(c,w,h);c.strokeStyle='#1d4a2c';c.lineWidth=2*s;let cur=-1;c.beginPath();for(const q of b){if(q.r!==cur){cur=q.r;c.moveTo(q.x,q.y)}else c.lineTo(q.x,q.y)}c.stroke();
      glowOn(c);const ch=Math.floor(t*3);b.forEach((q,i)=>{c.globalAlpha=(i+ch)%5===0?1:.4+.5*(.5+.5*Math.sin(t*2.2+q.p));const sp=sprite(q.c,R);c.drawImage(sp,q.x-sp.width/2,q.y-sp.width/2)});glowOff(c)}}},
- tree:{name:'Christmas tree',c:'#22d36b',make(w,h){
-   const H=Math.min(h*.86,w*1.1),W=H*.72,cx=w/2,top=(h-H)/2+H*.08,base=top+H*.84,s=H/500,b=[];
-   for(let r=1;r<=9;r++){const y=top+(base-top)*r/9,half=W/2*r/9,n=r*2+1;for(let i=0;i<n;i++){const u=i/(n-1);b.push({x:cx-half+u*half*2+rnd(-4,4)*s,y:y-rnd(0,H*.04),c:PAL[(i+r)%PAL.length],p:rnd(0,6.3)})}}
-   const R=Math.max(4,16*s),sr=R*2.4;
-   return(c,t)=>{black(c,w,h);c.fillStyle='#0f4a26';c.beginPath();c.moveTo(cx,top);c.lineTo(cx+W/2,base);c.lineTo(cx-W/2,base);c.closePath();c.fill();c.fillStyle='#5a3418';c.fillRect(cx-W*.07,base,W*.14,H*.1);
-     glowOn(c);for(const q of b){c.globalAlpha=.35+.65*(.5+.5*Math.sin(t*2.5+q.p));const sp=sprite(q.c,R);c.drawImage(sp,q.x-sp.width/2,q.y-sp.width/2)}
-     c.globalAlpha=.75+.25*Math.sin(t*3);const sp=sprite('#ffd36b',sr*1.7);c.drawImage(sp,cx-sp.width/2,top-sp.width/2);glowOff(c);
-     starPath(c,cx,top,sr,sr*.45,Math.sin(t*.8)*.15);c.fillStyle='#ffe28a';c.fill()}}},
+ tree:{name:'Christmas tree',c:'#22d36b',make(w,h){const T=treeScene(w,h);return(c,t)=>T.draw(c,t)}},
+ elfclimb:{name:'Elf climbs the tree',c:'#1c9e46',make(w,h){const T=treeScene(w,h),{cx,top,base,W,H}=T,S=H*.25;
+   const P=[[cx-W*.34,base]];for(let k=1;k<=4;k++){const u=k/5.2;P.push([cx+(k%2?1:-1)*W/2*(1-u)*.62,base-(base-top)*u])}P.push([cx+W*.05,top+H*.2]);
+   const seg=P.slice(1).map((q,i)=>Math.hypot(q[0]-P[i][0],q[1]-P[i][1])),tot=seg.reduce((a,b)=>a+b,0);
+   return(c,t)=>{T.draw(c,t);const L=16,k=t%L;let x,y,o={};
+     if(k<10){let d=k/10*tot,i=0;while(i<seg.length-1&&d>seg[i]){d-=seg[i];i++}const u=Math.min(1,d/seg[i]);x=P[i][0]+(P[i+1][0]-P[i][0])*u;y=P[i][1]+(P[i+1][1]-P[i][1])*u;o={step:k*1.6,climb:1,face:P[i+1][0]>=P[i][0]?1:-1}}
+     else if(k<13.5){[x,y]=P.at(-1);o={wave:k,face:1,blink:k%3<.12}}
+     else{const u=(k-13.5)/2.5,[x0,y0]=P.at(-1),[x1,y1]=P[0];x=x0+(x1-x0)*u;y=y0+(y1-y0)*u-Math.sin(u*Math.PI)*H*.25;o={face:-1,arms:1,spin:u}}
+     drawElf(c,x,y,S,o)}}},
+ elfshelf:{name:'Elf on a ledge',c:'#e8213a',make(w,h){const sn=snowField(w,h),sy=h*.68,S=Math.min(h*.55,w*.32),spots=[.3,.5,.7];
+   return(c,t,dt)=>{black(c,w,h);sn(c,t,dt);c.fillStyle='#6b3d1c';c.fillRect(w*.06,sy,w*.88,h*.07);c.fillStyle='#a8683a';c.fillRect(w*.06,sy,w*.88,h*.018);c.fillStyle='#3c2010';c.fillRect(w*.1,sy+h*.07,w*.03,h*.08);c.fillRect(w*.87,sy+h*.07,w*.03,h*.08);
+     const L=9,n=Math.floor(t/L),k=t%L,a=spots[n%3]*w,b=spots[(n+1)%3]*w;let x=a,y=sy,o={sit:1,step:t*.7,blink:(t%3.3)<.13};
+     if(k>8.2){const u=(k-8.2)/.8;x=a+(b-a)*u;y=sy-Math.sin(u*Math.PI)*S*.35;o={step:u*2,face:b>a?1:-1,arms:1}}else if(k>2&&k<4.5)o.wave=k;
+     drawElf(c,x,y,S,o)}}},
  candy:{name:'Candy cane',c:'#e0142a',make(w,h){return(c,t)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);const sw=Math.max(w,h)/9,D=Math.hypot(w,h),off=(t*sw*.8)%(sw*2);
    c.save();c.translate(w/2,h/2);c.rotate(-Math.PI/4);for(let x=-D-sw*2+off;x<D;x+=sw*2){c.fillStyle='#e0142a';c.fillRect(x,-D,sw,D*2);c.fillStyle='#1f9e4f';c.fillRect(x+sw*1.44,-D,sw*.12,D*2)}c.restore()}}},
  wipe:{name:'Colour wipe',c:'#ffc23d',make(w,h){const cols=['#e0142a','#1fbf5a','#ffc23d','#fff4e0'];return(c,t)=>{const k=t*.35,i=Math.floor(k),f=k-i,e=f<.6?f/.6:1,b=cols[(i+1)%4],x=e*w*1.2-w*.1;
@@ -173,11 +226,12 @@ const FX={
      acc+=w/(3*s)*dt;while(acc>=1&&P.length<700){acc--;P.push({x:w/2+(Math.random()+Math.random()-1)*w*.45,y:h+R*.3,vx:rnd(-12,12)*s,vy:-rnd(.3,.6)*h,l:0,m:rnd(.7,1.5),p:rnd(0,6.3)})}
      glowOn(c);P=P.filter(p=>(p.l+=dt)<p.m);for(const p of P){const f=p.l/p.m,r=R*(1-f*.6);p.x+=(p.vx+Math.sin(t*6+p.p)*20*s)*dt;p.y+=p.vy*dt;c.globalAlpha=(1-f)*.8;c.drawImage(sprite(cols[Math.min(3,f*4|0)],R),p.x-r,p.y-r,r*2,r*2)}glowOff(c)}}},
  glow:{name:'Warm glow',c:'#ffb35c',make(w,h,sh){return(c,t)=>{c.fillStyle=sh.color||'#ffb35c';c.fillRect(0,0,w,h);c.fillStyle='#000';c.globalAlpha=clamp(.14+.08*Math.sin(t*1.7)+.04*Math.sin(t*5.3),0,1);c.fillRect(0,0,w,h);c.globalAlpha=1}}},
- media:{name:'Photo or video',c:'#3d8bff',make(w,h,sh){return c=>{black(c,w,h);const m=media.get(sh.id);
+ media:{name:'Photos or video',c:'#3d8bff',make(w,h,sh){return(c,t)=>{black(c,w,h);const ms=media.get(sh.id),m=ms&&ms[Math.floor(t/6)%ms.length];
    if(!m){c.fillStyle='#f2c14e';c.font=`800 ${Math.round(Math.min(w/14,h/6))}px Nunito,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('Choose a photo or video',w/2,h/2);return}
-   const mw=m.videoWidth||m.naturalWidth,mh=m.videoHeight||m.naturalHeight;if(!mw)return;const k=Math.max(w/mw,h/mh);c.drawImage(m,(w-mw*k)/2,(h-mh*k)/2,mw*k,mh*k)}}}
+   const mw=m.videoWidth||m.naturalWidth,mh=m.videoHeight||m.naturalHeight;if(!mw)return;const k=Math.max(w/mw,h/mh);c.drawImage(m,(w-mw*k)/2,(h-mh*k)/2,mw*k,mh*k)}}},
+ ai:{name:'Ask Claude',c:'#b58cff',make(w,h){return c=>{black(c,w,h);c.fillStyle='#c9a7ff';c.font=`800 ${Math.round(Math.min(w/16,h/7))}px Nunito,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('Describe a scene in the controls',w/2,h/2)}}}
 };
-const CYCLE=Object.keys(FX).filter(k=>k!=='media'&&k!=='glow');
+const CYCLE=Object.keys(FX).filter(k=>!['media','glow','ai'].includes(k));
 
 let shapes=[],sel=null,mode='edit',autoSec=0,lastAuto=performance.now(),nextId=1,drag=null,act=null,wake=null;
 const rt=new Map(),media=new Map();
@@ -197,10 +251,19 @@ function mat(w,h,p){const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=p,dx1=x1-x2,dx2=x3-x2
   const a=x1-x0+g*x1,b=x3-x0+k*x3,d=y1-y0+g*y1,e=y3-y0+k*y3;return`matrix3d(${a/w},${d/w},0,${g/w},${b/h},${e/h},0,${k/h},0,0,1,0,${x0},${y0},0,1)`}
 function dims(sh){const p=px(sh,1),L=(a,b)=>Math.hypot(p[a][0]-p[b][0],p[a][1]-p[b][1]);let W=clamp(Math.max(L(0,1),L(3,2)),64,1600),H=clamp(Math.max(L(0,3),L(1,2)),64,1600);const k=Math.min(1,Math.sqrt(9e5/(W*H)));return[Math.round(W*k),Math.round(H*k)]}
 function build(sh){let r=rt.get(sh.id);if(!r){const el=document.createElement('div');el.className='shape';const cv=document.createElement('canvas');el.append(cv);stage.append(el);r={el,cv,ctx:cv.getContext('2d'),time:0};rt.set(sh.id,r)}
-  [r.w,r.h]=dims(sh);r.el.style.width=r.w+'px';r.el.style.height=r.h+'px';r.cv.width=r.w;r.cv.height=r.h;r.draw=FX[sh.fx].make(r.w,r.h,sh);place(sh)}
+  [r.w,r.h]=dims(sh);r.el.style.width=r.w+'px';r.el.style.height=r.h+'px';r.svg?.remove();r.svg=null;r.cv.hidden=false;
+  if(sh.fx==='ai'&&sh.svg){try{r.svg=makeSvg(sh.svg,r.w,r.h);r.el.append(r.svg);r.cv.hidden=true}catch{}}
+  r.cv.width=r.w;r.cv.height=r.h;r.draw=r.svg?()=>{}:(FX[sh.fx]||FX.snow).make(r.w,r.h,sh);place(sh)}
+function cleanSvg(str){const doc=new DOMParser().parseFromString(str,'image/svg+xml'),root=doc.documentElement;if(root.nodeName.toLowerCase()!=='svg'||doc.getElementsByTagName('parsererror').length)return null;
+  for(const n of [...root.querySelectorAll('*')])if(['script','foreignobject','iframe','object','embed','image','a','audio','video'].includes(n.localName.toLowerCase()))n.remove();
+  for(const n of [root,...root.querySelectorAll('*')])for(const a of [...n.attributes]){const k=a.name.toLowerCase(),v=a.value.replace(/\s/g,'').toLowerCase();if(k.startsWith('on')||((k==='href'||k==='xlink:href')&&!v.startsWith('#'))||v.includes('javascript:'))n.removeAttribute(a.name)}
+  for(const st of [...root.getElementsByTagName('style')])if(/@import|url\((?!\s*['"]?#)/i.test(st.textContent))st.remove();
+  return new XMLSerializer().serializeToString(root)}
+function makeSvg(str,w,h){const el=document.importNode(new DOMParser().parseFromString(str,'image/svg+xml').documentElement,true);el.setAttribute('width',w);el.setAttribute('height',h);return el}
 function place(sh){const r=rt.get(sh.id);if(!r)return;r.el.style.transform=mat(r.w,r.h,px(sh));r.el.style.opacity=sh.bright;r.el.style.zIndex=shapes.indexOf(sh)}
 function refit(sh){const r=rt.get(sh.id),[W,H]=dims(sh);if(!r||Math.abs(W-r.w)/r.w>.15||Math.abs(H-r.h)/r.h>.15)build(sh);else place(sh)}
-function drop(id){const r=rt.get(id);if(r){r.el.remove();rt.delete(id)}const m=media.get(id);if(m){m.pause?.();URL.revokeObjectURL(m.src);media.delete(id)}}
+function freeMedia(id){for(const m of media.get(id)||[]){m.pause?.();URL.revokeObjectURL(m.src)}media.delete(id)}
+function drop(id){const r=rt.get(id);if(r){r.el.remove();rt.delete(id)}freeMedia(id)}
 
 function drawOv(){ov.innerHTML='';hl.innerHTML='';if(Z()<1){const fr=document.createElementNS(NS,'rect');fr.setAttribute('class','frame');ov.append(fr);const tx=document.createElementNS(NS,'text');tx.textContent="Projector's edge";ov.append(tx)}for(const sh of shapes){const pg=document.createElementNS(NS,'polygon');pg.dataset.id=sh.id;if(sh.id===sel)pg.classList.add('sel');ov.append(pg)}
   const sh=get(sel);if(sh)sh.p.forEach((_,i)=>{const d=document.createElement('div');d.className='h'+(act===i?' act':'');d.dataset.i=i;d.tabIndex=0;d.setAttribute('aria-label','Corner '+(i+1));hl.append(d)});updOv()}
@@ -211,7 +274,11 @@ function listUI(){$('list').innerHTML=shapes.length?shapes.map((s,i)=>`<li data-
 function panel(){listUI();const sh=get(sel);$('none').hidden=!!sh;$('selbox').hidden=!sh;if(!sh)return;
   $('fx').innerHTML=Object.entries(FX).map(([k,f])=>`<button data-fx="${k}" class="${k===sh.fx?'on':''}"><i style="--c:${f.c}"></i>${f.name}</button>`).join('');
   $('textRow').hidden=sh.fx!=='greeting';$('colorRow').hidden=sh.fx!=='glow';$('mediaRow').hidden=$('mediaNote').hidden=sh.fx!=='media';
+  $('aiRow').hidden=sh.fx!=='ai';$('aiEditRow').hidden=!sh.svg;if(document.activeElement!==$('aiText'))$('aiText').value=sh.prompt||'';aiUI();
+  const L=sh.list||[],cur=rt.get(sh.id)?.li;$('looks').innerHTML=L.map((l,i)=>`<li data-i="${i}" class="${L.length>1&&cur===i?'on':''}"><button class="pick">${i+1}. ${FX[l.fx]?.name||''}${l.fx==='greeting'?' “'+esc(l.text)+'”':''}${l.fx==='ai'?' “'+esc((l.prompt||'').slice(0,28))+'”':''}</button><button class="x" aria-label="Remove look ${i+1}">×</button></li>`).join('');
+  $('lookNote').hidden=L.length>1;$('secs').value=sh.secs||15;
   $('text').value=sh.text;$('color').value=sh.color;$('speed').value=sh.speed;$('bright').value=sh.bright;$('auto').value=autoSec}
+const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 function select(id){if(sel!==id)act=null;sel=id;drawOv();panel()}
 function setFx(sh,fx){sh.fx=fx;build(sh)}
 
@@ -227,8 +294,41 @@ $('text').addEventListener('input',e=>{const sh=get(sel);if(sh){sh.text=e.target
 $('color').addEventListener('input',e=>{const sh=get(sel);if(sh){sh.color=e.target.value;save()}});
 $('speed').addEventListener('input',e=>{const sh=get(sel);if(sh){sh.speed=+e.target.value;save()}});
 $('bright').addEventListener('input',e=>{const sh=get(sel);if(sh){sh.bright=+e.target.value;place(sh);save()}});
-$('media').addEventListener('change',e=>{const f=e.target.files[0],sh=get(sel);e.target.value='';if(!f||!sh)return;const old=media.get(sh.id);if(old){old.pause?.();URL.revokeObjectURL(old.src)}
-  const url=URL.createObjectURL(f);let m;if(f.type.startsWith('video')){m=document.createElement('video');Object.assign(m,{muted:true,loop:true,playsInline:true,src:url});m.play().catch(()=>{})}else{m=new Image();m.src=url}media.set(sh.id,m)});
+$('media').addEventListener('change',e=>{const fs=[...e.target.files],sh=get(sel);e.target.value='';if(!fs.length||!sh)return;freeMedia(sh.id);
+  media.set(sh.id,fs.map(f=>{const url=URL.createObjectURL(f);let m;if(f.type.startsWith('video')){m=document.createElement('video');Object.assign(m,{muted:true,loop:true,playsInline:true,src:url});m.play().catch(()=>{})}else{m=new Image();m.src=url}return m}))});
+function applyLook(sh,l){Object.assign(sh,{fx:l.fx,text:l.text,color:l.color,svg:l.svg,prompt:l.prompt});build(sh);const r=rt.get(sh.id);r.el.animate?.([{opacity:0},{opacity:sh.bright}],{duration:700})}
+$('addLook').onclick=()=>{const sh=get(sel);if(!sh)return;(sh.list=sh.list||[]).push({fx:sh.fx,text:sh.text,color:sh.color,svg:sh.fx==='ai'?sh.svg:null,prompt:sh.fx==='ai'?sh.prompt:''});const r=rt.get(sh.id);r.li=sh.list.length-1;r.clock=r.li*(sh.secs||15);panel();save()};
+$('looks').addEventListener('click',e=>{const b=e.target.closest('button'),sh=get(sel);if(!b||!sh)return;const i=+b.closest('li').dataset.i;
+  if(b.classList.contains('x')){sh.list.splice(i,1)}else{const r=rt.get(sh.id);applyLook(sh,sh.list[i]);r.li=i;r.clock=i*(sh.secs||15)}panel();save()});
+$('secs').onchange=e=>{const sh=get(sel);if(sh){sh.secs=+e.target.value;save()}};
+let sample=null,dict=null,aiBusy=null,listening=false;
+const aiSay=t=>$('aiStatus').textContent=t;
+function aiUI(){$('aiGo').hidden=!!aiBusy;$('aiStop').hidden=!aiBusy;$('aiMic').hidden=!dict||!!aiBusy;$('aiMic').textContent=listening?'Stop listening':'Speak';
+  if(!sample&&!aiBusy&&!$('aiStatus').textContent)aiSay('Claude drawing works when this page is open in the Claude app or on claude.ai.')}
+(async()=>{try{sample=await window.claude?.use?.('sample')}catch{}try{dict=await window.claude?.use?.('dictation')}catch{}
+  if(sample&&$('aiStatus').textContent.startsWith('Claude drawing works'))aiSay('');
+  dict?.onFinal?.(({text})=>{const a=$('aiText');a.value=(a.value.trim()+' '+text).trim()});dict?.onState?.(({state})=>{listening=state==='listening';aiUI()});aiUI()})();
+$('aiMic').onclick=()=>{if(!dict)return;if(listening){dict.stop().catch(()=>{});return}dict.start().catch(err=>aiSay(err?.code==='not_granted'?'Microphone access was declined, so type instead.':'Could not start listening.'))};
+function aiPrompt(desc,VW,VH,old){return`You draw animated scenes for a Christmas projection-mapping light show. A projector shines your picture onto part of a house (a window, door, garage or wall) at night.
+${old?`Here is the current drawing:\n${old}\n\nChange it like this: "${desc}". Keep everything else the same unless asked.`:`Draw this: "${desc}"`}
+Rules:
+- Root element: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VW} ${VH}">. Fill the whole viewBox. The first child is a black rect covering it. Black means no light, so keep the background black and make the subject bright, saturated and bold, with thick shapes that read from across the street.
+- Animate only with SMIL (<animate>, <animateTransform>, <animateMotion>, <set>) using repeatCount="indefinite", as a seamless loop of 4 to 20 seconds. Make things move with life: walking, climbing, waving, twinkling, falling snow.
+- No <script>, no event attributes, no <foreignObject>, no <image>, no links, no external fonts or CSS. Text uses font-family="cursive" or "sans-serif".
+- Characters are original designs, not trademarked or branded ones. Draw them carefully from grouped shapes: faces, limbs and clothes, moving believably.
+- Keep it under 30 KB.
+Reply with only the SVG, starting with <svg and ending with </svg>.`}
+$('aiGo').onclick=async()=>{const sh=get(sel),desc=$('aiText').value.trim();if(!sh)return;if(!desc){aiSay('Type or say what you want to see first.');return}
+  if(!sample){aiSay('Claude drawing only works when this page is open in the Claude app or on claude.ai.');return}
+  const r=rt.get(sh.id),VW=800,VH=Math.round(800*r.h/r.w),old=$('aiEdit').checked&&sh.svg?sh.svg:null,ctrl=new AbortController();aiBusy={ctrl,id:sh.id};aiSay('Asking Claude…');aiUI();
+  try{const res=await sample(aiPrompt(desc,VW,VH,old),{modelTier:'complex',signal:ctrl.signal,onText:({text})=>aiSay(text==='Thinking...'?'Claude is thinking…':`Claude is drawing… ${(text.length/1024).toFixed(1)} KB so far`)});
+    const m=res.text.match(/<svg[\s\S]*<\/svg>/i),svg=m&&cleanSvg(m[0]);
+    if(!svg){aiSay(res.truncated?'The drawing got too big. Try a simpler description.':'Claude didn’t send back a drawing. Try describing it another way.');return}
+    const t=get(aiBusy.id);if(t){Object.assign(t,{svg,prompt:desc,fx:'ai'});build(t);save();if(sel===t.id)panel()}aiSay('Done. Tap Add this look to keep it in this shape’s slideshow.')}
+  catch(err){aiSay(ctrl.signal.aborted?'Stopped.':err?.code==='not_granted'?'Claude access was declined for this page.':err?.code==='rate_limited'?'Claude is busy right now. Wait a minute, then try again.':'Something went wrong: '+(err?.message||'please try again.'))}
+  finally{aiBusy=null;aiUI()}};
+$('aiStop').onclick=()=>aiBusy?.ctrl.abort();
+$('aiText').addEventListener('input',e=>{const sh=get(sel);if(sh)sh.prompt=e.target.value});
 $('add').onclick=()=>{const o=(shapes.length%5)*.04,sh=mk('lights',[[.3+o,.3+o],[.62+o,.3+o],[.62+o,.6+o],[.3+o,.6+o]]);shapes.push(sh);build(sh);select(sh.id);save()};
 $('dup').onclick=()=>{const s=get(sel);if(!s)return;const sh={...s,id:nextId++,p:s.p.map(([x,y])=>[x+.04,y+.04])};shapes.push(sh);build(sh);select(sh.id);save()};
 $('front').onclick=()=>{const s=get(sel);if(!s)return;shapes=shapes.filter(x=>x!==s).concat(s);shapes.forEach(place);drawOv();panel();save()};
@@ -251,13 +351,14 @@ let armed=0;$('reset').onclick=e=>{const b=e.currentTarget;if(Date.now()-armed>3
 $('hide').onclick=()=>{body.classList.add('nopanel');$('open').hidden=false};
 $('open').onclick=()=>{body.classList.remove('nopanel');$('open').hidden=true};
 
-async function startShow(){mode='show';body.classList.add('show');shapes.forEach(place);$('open').hidden=true;try{await document.documentElement.requestFullscreen?.()}catch{}try{wake=await navigator.wakeLock?.request('screen')}catch{}}
-function endShow(){mode='edit';body.classList.remove('show');$('exit').hidden=true;$('open').hidden=!body.classList.contains('nopanel');try{if(document.fullscreenElement)document.exitFullscreen()}catch{}try{wake?.release()}catch{}wake=null;shapes.forEach(place);drawOv()}
+let tipT;async function startShow(){mode='show';body.classList.add('show');shapes.forEach(place);$('open').hidden=true;try{await document.documentElement.requestFullscreen?.({navigationUI:'hide'})}catch{}
+  if(!document.fullscreenElement){$('tip').textContent='This view didn’t allow full screen, so the bars around it will show on the projector. Open this page’s link in Chrome rather than inside the Claude app, then tap Start the show again.';$('tip').hidden=false;clearTimeout(tipT);tipT=setTimeout(()=>$('tip').hidden=true,9000)}try{wake=await navigator.wakeLock?.request('screen')}catch{}}
+function endShow(){$('tip').hidden=true;mode='edit';body.classList.remove('show');$('exit').hidden=true;$('open').hidden=!body.classList.contains('nopanel');try{if(document.fullscreenElement)document.exitFullscreen()}catch{}try{wake?.release()}catch{}wake=null;shapes.forEach(place);drawOv()}
 $('show').onclick=startShow;$('exit').onclick=e=>{e.stopPropagation();endShow()};
 let exitT;addEventListener('pointerdown',e=>{if(mode!=='show'||e.target.id==='exit')return;$('exit').hidden=false;clearTimeout(exitT);exitT=setTimeout(()=>$('exit').hidden=true,3500)});
 document.addEventListener('visibilitychange',async()=>{if(mode==='show'&&document.visibilityState==='visible'){try{wake=await navigator.wakeLock?.request('screen')}catch{}}});
 
-addEventListener('keydown',e=>{if(e.target.matches('input,select'))return;
+addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;
   if(e.key==='Escape'&&mode==='show')return endShow();if(e.key==='s'||e.key==='S'){mode==='show'?endShow():startShow();return}
   if((e.key==='z'||e.key==='Z')&&(e.ctrlKey||e.metaKey)){e.preventDefault();undo();return}
   if(mode!=='show'&&(e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();del(sel);return}
@@ -269,8 +370,9 @@ addEventListener('resize',()=>{shapes.forEach(refit);updOv()});
 
 let last=performance.now();
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
-  if(autoSec&&now-lastAuto>autoSec*1000){lastAuto=now;shapes.forEach(sh=>{if(CYCLE.includes(sh.fx))setFx(sh,CYCLE[(CYCLE.indexOf(sh.fx)+1)%CYCLE.length])});panel();save()}
-  for(const sh of shapes){const r=rt.get(sh.id);if(!r)continue;const d=dt*sh.speed;r.time+=d;try{r.draw(r.ctx,r.time,d)}catch(err){}}
+  if(autoSec&&now-lastAuto>autoSec*1000){lastAuto=now;shapes.forEach(sh=>{if(CYCLE.includes(sh.fx)&&!(sh.list?.length>1))setFx(sh,CYCLE[(CYCLE.indexOf(sh.fx)+1)%CYCLE.length])});panel();save()}
+  for(const sh of shapes){const r=rt.get(sh.id);if(!r)continue;
+    if(sh.list?.length>1){r.clock=(r.clock||0)+dt;const i=Math.floor(r.clock/(sh.secs||15))%sh.list.length;if(i!==r.li){r.li=i;applyLook(sh,sh.list[i]);if(sel===sh.id)panel()}}const d=dt*sh.speed;r.time+=d;try{r.draw(r.ctx,r.time,d)}catch(err){}}
   requestAnimationFrame(frame)}
 
 load();$('together').checked=together;shapes.forEach(build);select(shapes[0]?.id??null);setZoom(zoom);document.fonts?.load('700 60px "Mountains of Christmas"').catch(()=>{});requestAnimationFrame(frame);
