@@ -121,6 +121,32 @@ body.dtop #dock{bottom:auto;top:10px;flex-wrap:wrap}
 .box{border:1px solid var(--line);border-radius:14px;padding:4px 12px 12px;margin-top:12px;background:rgb(0 0 0/.15)}
 #musName{color:var(--ink);font-size:14px;margin:6px 0 0;overflow-wrap:anywhere}
 #joinNote{border:1px solid var(--gold);border-radius:12px;padding:8px 10px;margin-top:12px;font-size:14px}
+/* toolbar: hide to a pill, fade while dragging */
+#pill{position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));z-index:9;border-radius:22px;background:rgb(13 35 24/.94);border-color:var(--gold);box-shadow:0 8px 24px #0008}
+body.dtop #pill{bottom:auto;top:10px}
+body.dhid #dock{display:none}body:not(.dhid) #pill,body.show #pill{display:none}
+#dock,#coach,#pill,#tlLine{transition:opacity .2s}
+body.dragging #dock,body.dragging #coach,body.dragging #pill{opacity:.1;pointer-events:none}
+/* timeline */
+#tlLine{position:fixed;left:0;top:0;height:3px;z-index:8;background:var(--gold);box-shadow:0 0 8px var(--gold);pointer-events:none}body.show #tlLine{display:none}
+#tlNow{font-size:15px;color:var(--ink);margin:2px 0 8px;font-variant-numeric:tabular-nums}#tlNow b{color:var(--gold)}
+#track{position:relative;display:flex;gap:0;min-height:64px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#06130c}
+#track:empty::after{content:'No scenes yet. Set up the house, then add it as a scene.';color:var(--mute);font-size:13px;padding:12px}
+.blk{position:relative;flex:1 1 0;min-width:56px;border:0;border-right:1px solid var(--line);border-radius:0;background:var(--pine2);padding:6px 8px 6px 14px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:2px;font-size:13px;line-height:1.15;min-height:64px}
+.blk:last-child{border-right:0}.blk .n{font-weight:900}.blk .d{color:var(--mute);font-weight:700;font-size:12px;font-variant-numeric:tabular-nums}.blk .nm{font-weight:700;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#cfe3d6}
+.blk.cur{background:#3a3010}.blk.pick{box-shadow:inset 0 0 0 2px var(--gold)}
+.blk .tr{position:absolute;left:0;top:0;bottom:0;width:8px}.blk .tr.fade{background:linear-gradient(90deg,#000,transparent)}.blk .tr.slow{width:14px;background:linear-gradient(90deg,#000,transparent)}.blk .tr.cut{width:3px;background:#fff}
+#head{position:absolute;top:0;bottom:0;width:2px;background:#ff4d5e;box-shadow:0 0 6px #ff4d5e;pointer-events:none;z-index:2}
+#tlEdit{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}#tlEdit h3{margin:0 0 4px;font-size:15px}
+.dirty{background:var(--gold)!important;color:#201604!important;border-color:var(--gold)!important}
+#sTl{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}#sTl .t{padding:0 8px;font-weight:800;font-size:14px;white-space:nowrap}
+/* phone held sideways: compact everything */
+@media (orientation:landscape) and (max-height:520px){
+ .grp{padding:3px;gap:3px;border-radius:12px}.grp button{min-height:36px;font-size:14px;padding:0 9px;min-width:38px}.grp .ic{width:38px}
+ #dock{gap:4px;bottom:calc(6px + env(safe-area-inset-bottom))}#ctxName{max-width:22vw}
+ #coach{top:6px;font-size:12px;padding:5px 10px;max-width:60vw}
+ #sbar{bottom:8px;padding:4px}#sbar button{min-height:38px}
+}
 @media(max-width:600px){h1{font-size:30px}}
 </style>
 </head>
@@ -213,12 +239,21 @@ body.dtop #dock{bottom:auto;top:10px;flex-wrap:wrap}
     <p class="note">The sound comes out of the phone (or a Bluetooth speaker paired to it). A web page here can't use the microphone, so it reacts to the song you choose rather than music playing nearby.</p>
   </div>
 
-  <div class="box"><h2>Scenes</h2>
-    <p class="note" style="margin:0 0 8px">A scene remembers what every shape is showing, including edge lights. Set up the house, save it as a scene, change things, save another, then play them in order.</p>
-    <ul id="scenes"></ul>
-    <div class="row" style="margin-top:8px"><button id="scnAdd">Save the house as a scene</button></div>
-    <label>Play scenes in order<select id="scnAuto"><option value="0">Off</option><option value="20">Every 20 seconds</option><option value="30">Every 30 seconds</option><option value="60">Every minute</option><option value="120">Every 2 minutes</option><option value="300">Every 5 minutes</option></select></label>
-    <p class="note">Scenes change with a short fade through black.</p>
+  <div class="box"><h2>Timeline</h2>
+    <p id="tlNow" aria-live="polite"></p>
+    <div id="track"></div>
+    <div class="row" style="margin-top:8px"><button id="tlPlay">Play</button><button id="tlStart">Back to scene 1</button></div>
+    <div id="tlEdit" hidden>
+      <h3 id="tlH"></h3>
+      <div class="row"><button id="tlSave">Save the house into this scene</button></div>
+      <label>How long it shows<select id="tlDur"></select></label>
+      <label>How it starts<select id="tlTr"><option value="fade">Fade through black</option><option value="slow">Slow fade through black</option><option value="cut">Straight cut</option></select></label>
+      <div class="row"><button id="tlL">Move earlier</button><button id="tlR">Move later</button><button id="tlDel" class="ghost danger">Delete</button></div>
+    </div>
+    <div class="row" style="margin-top:8px"><button id="scnAdd">Add the house as a new scene</button></div>
+    <label class="chk"><input type="checkbox" id="tlAuto">Play the timeline from scene 1 when the show starts</label>
+    <label class="chk"><input type="checkbox" id="tlLoop">Go back to scene 1 after the last scene</label>
+    <p class="note">Each block is a scene; its width is how long it shows. The red line is where the show is now. The dark edge at the start of a block is a fade, a white line is a straight cut. A scene remembers what every shape shows, including edge lights. Tap a block to jump to it and change it.</p>
   </div>
 
   <div class="box"><h2>Save or move your setup</h2>
@@ -236,8 +271,8 @@ body.dtop #dock{bottom:auto;top:10px;flex-wrap:wrap}
   </section>
 </aside>
 <div id="scrim" hidden></div>
-<div id="dock">
-  <div class="grp"><button id="open" aria-label="Open menu">Menu</button><button id="add">Add</button><button id="zout" class="ic" aria-label="Zoom out">−</button><span id="zlbl">100%</span><button id="zin" class="ic" aria-label="Zoom in">+</button><button id="show2" class="primary">Show</button></div>
+<div id="tlLine" hidden></div><button id="pill" aria-label="Show the toolbar">Tools</button><div id="dock">
+  <div class="grp"><button id="open" aria-label="Open menu">Menu</button><button id="add">Add</button><button id="zout" class="ic" aria-label="Zoom out">−</button><span id="zlbl">100%</span><button id="zin" class="ic" aria-label="Zoom in">+</button><button id="show2" class="primary">Show</button><button id="hideDock" aria-label="Hide the toolbar">Hide</button></div>
   <div class="grp" id="ctx" hidden><button id="prevS" class="ic" aria-label="Previous shape">‹</button><button id="ctxName"><i></i><span></span></button><button id="nextS" class="ic" aria-label="Next shape">›</button><button id="smaller">Smaller</button><button id="bigger">Bigger</button><button id="joinBtn" hidden>Join as one picture</button><button id="ctxRm" hidden>Remove point</button><button id="ctxStr" hidden>Straighten</button><button id="ctxDel" class="danger">Delete</button></div>
 </div>
 <div id="pre" hidden><div>
@@ -256,7 +291,7 @@ body.dtop #dock{bottom:auto;top:10px;flex-wrap:wrap}
   <div class="row"><button id="pinCancel" class="ghost">Cancel</button><button id="pinReset" class="ghost">Reset pins</button><button id="pinDone" class="primary">Done</button></div></div></div>
 <div id="coach" hidden></div>
 <div id="tip" hidden></div>
-<div id="sbar" hidden><button id="exit">Back to editing</button><button id="fadeBtn">Fade out</button><span id="nudge"><span class="nl">Line up</span><button data-d="0,-1" aria-label="Move picture up">↑</button><button data-d="0,1" aria-label="Move picture down">↓</button><button data-d="-1,0" aria-label="Move picture left">←</button><button data-d="1,0" aria-label="Move picture right">→</button><button id="nreset">Auto</button></span></div>
+<div id="sbar" hidden><button id="exit">Back to editing</button><button id="fadeBtn">Fade out</button><span id="sTl" hidden><button id="sPrev" aria-label="Previous scene">⏮</button><button id="sPlay" aria-label="Pause timeline">❚❚</button><span class="t" id="sTxt"></span><button id="sNext" aria-label="Next scene">⏭</button></span><span id="nudge"><span class="nl">Line up</span><button data-d="0,-1" aria-label="Move picture up">↑</button><button data-d="0,1" aria-label="Move picture down">↓</button><button data-d="-1,0" aria-label="Move picture left">←</button><button data-d="1,0" aria-label="Move picture right">→</button><button id="nreset">Auto</button></span></div>
 
 <script>
 {
@@ -364,7 +399,7 @@ const CYCLE=Object.keys(FX).filter(k=>!['media','glow','ai','none'].includes(k))
 let group=new Set(),actE=null,shapes=[],sel=null,mode='edit',autoSec=0,lastAuto=performance.now(),nextId=1,drag=null,act=null,wake=null;
 const rt=new Map(),media=new Map();
 const get=id=>shapes.find(s=>s.id===id);
-let zoom=1,together=false,undoStack=[],dockTop=false,preOn=true,scenes=[],sceneSec=0,fromBlack=false;const musCfg={on:true,react:true,amt:.7};const ZS=[1,.75,.5,.35];
+let zoom=1,together=false,undoStack=[],dockTop=false,dockHid=false,preOn=true,scenes=[],sceneSec=0,fromBlack=false;const tlCfg={auto:true,loop:true};const musCfg={on:true,react:true,amt:.7};const ZS=[1,.75,.5,.35];
 const Z=()=>mode==='show'?1:zoom;
 // During a full-screen show the page grows by the bars that vanished. Shapes keep the exact pixel size
 // they had while editing and shift by where the old page sat on the screen, so the mirrored picture doesn't move.
@@ -393,8 +428,8 @@ function presetPts(k){const o=(shapes.length%5)*.03,cx=.5+o,cy=.45+o,R=Math.min(
 function addShape(k){const[p,c]=presetPts(k),sh=mk(k==='rect'?'lights':'glow',p);sh.c=c;shapes.push(sh);build(sh);select(sh.id);coach();save()}
 const toF=(cx,cy)=>{const z=Z();return[clamp(.5+(cx/innerWidth-.5)/z,-1,2),clamp(.5+(cy/innerHeight-.5)/z,-1,2)]};
 
-function save(){try{localStorage.setItem(KEY,JSON.stringify({shapes,autoSec,zoom,together,cal,dockTop,preOn,scenes,sceneSec,fromBlack,mus:musCfg}))}catch{}}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.shapes)){shapes=d.shapes.filter(s=>FX[s.fx]&&s.p?.length>=3);autoSec=+d.autoSec||0;zoom=ZS.includes(+d.zoom)?+d.zoom:1;together=!!d.together;cal=d.cal&&typeof d.cal==='object'?d.cal:{};dockTop=!!d.dockTop;preOn=d.preOn!==false;scenes=Array.isArray(d.scenes)?d.scenes:[];sceneSec=+d.sceneSec||0;fromBlack=!!d.fromBlack;if(d.mus)Object.assign(musCfg,d.mus)}}catch{}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({shapes,autoSec,zoom,together,cal,dockTop,dockHid,preOn,scenes,fromBlack,mus:musCfg,tl:tlCfg}))}catch{}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.shapes)){shapes=d.shapes.filter(s=>FX[s.fx]&&s.p?.length>=3);autoSec=+d.autoSec||0;zoom=ZS.includes(+d.zoom)?+d.zoom:1;together=!!d.together;cal=d.cal&&typeof d.cal==='object'?d.cal:{};dockTop=!!d.dockTop;preOn=d.preOn!==false;scenes=Array.isArray(d.scenes)?d.scenes:[];sceneSec=+d.sceneSec||0;fromBlack=!!d.fromBlack;dockHid=!!d.dockHid;if(d.mus)Object.assign(musCfg,d.mus);if(d.tl)Object.assign(tlCfg,d.tl)}}catch{}
   if(!shapes.length)shapes=[mk('greeting',[[.2,.22],[.8,.22],[.8,.62],[.2,.62]])];shapes.forEach(s=>{ensureC(s);s.edge=s.edge||'off';s.ec=s.ec||'#ffffff';s.em=s.em!==false;s.ew=+s.ew||4});nextId=Math.max(0,...shapes.map(s=>s.id))+1}
 function mk(fx,p){return{id:nextId++,fx,p,c:p.map(()=>null),speed:1,bright:1,text:'Merry Christmas',color:'#ffb35c',edge:'off',ec:'#ffffff',em:true,ew:4}}
 
@@ -559,9 +594,9 @@ function preShow(){if(!preOn)return startShow();$('preSkip').checked=false;$('pr
 $('preCancel').onclick=()=>$('pre').hidden=true;
 $('preGo').onclick=()=>{$('pre').hidden=true;if($('preSkip').checked){preOn=false;$('preOn').checked=false;save()}startShow()};
 
-let tipT;async function startShow(){drawer(false);mode='show';body.classList.add('show');setBlack(fromBlack,true);if(mus.el&&musCfg.on){musStart(true)}shapes.forEach(place);try{await document.documentElement.requestFullscreen?.({navigationUI:'hide'})}catch{}
+let tipT;async function startShow(){drawer(false);mode='show';body.classList.add('show');setBlack(fromBlack,true);if(scenes.length&&tlCfg.auto){tl.pick=-1;goScene(0,true);tl.play=true;scenesUI()}if(mus.el&&musCfg.on){musStart(true)}shapes.forEach(place);try{await document.documentElement.requestFullscreen?.({navigationUI:'hide'})}catch{}
   if(!document.fullscreenElement){$('tip').textContent='This view didn’t allow full screen, so the bars around it will show on the projector. Open this page’s link in Chrome rather than inside the Claude app, then tap Start the show again.';$('tip').hidden=false;clearTimeout(tipT);tipT=setTimeout(()=>$('tip').hidden=true,9000)}try{wake=await navigator.wakeLock?.request('screen')}catch{}}
-function endShow(){$('tip').hidden=true;musStop();setBlack(false,true);mode='edit';body.classList.remove('show');$('sbar').hidden=true;try{if(document.fullscreenElement)document.exitFullscreen()}catch{}try{wake?.release()}catch{}wake=null;shapes.forEach(place);drawOv()}
+function endShow(){$('tip').hidden=true;musStop();if(tl.play){tl.play=false;scenesUI()}setBlack(false,true);mode='edit';body.classList.remove('show');$('sbar').hidden=true;try{if(document.fullscreenElement)document.exitFullscreen()}catch{}try{wake?.release()}catch{}wake=null;shapes.forEach(place);drawOv()}
 $('show').onclick=$('show2').onclick=preShow;
 $('fadeBtn').onclick=e=>{e.stopPropagation();setBlack(!isBlack);barUp()};$('fadeBtn2').onclick=()=>setBlack(!isBlack);$('exit').onclick=e=>{e.stopPropagation();endShow()};
 let exitT;const barUp=()=>{$('sbar').hidden=false;$('nudge').hidden=!document.fullscreenElement;clearTimeout(exitT);exitT=setTimeout(()=>$('sbar').hidden=true,4000)};
@@ -582,6 +617,8 @@ addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))retu
   if(mode!=='show'&&e.key==='Tab'&&!body.classList.contains('drawer')&&shapes.length){e.preventDefault();step(e.shiftKey?-1:1);return}
   if(mode!=='show'&&(e.key==='-'||e.key==='_')){zstep(1);return}if(mode!=='show'&&(e.key==='+'||e.key==='=')){zstep(-1);return}
   if(e.key==='b'||e.key==='B'){setBlack(!isBlack);return}
+  if(e.key==='t'||e.key==='T'){if(mode==='edit')setDockHid(!dockHid);return}
+  if(e.key===' '&&scenes.length&&!e.target.closest('button')){e.preventDefault();tlPlay(!tl.play);if(mode==='show')barUp();return}
   if(e.key==='m'||e.key==='M'||e.key==='h'||e.key==='H'){$('open').click();return}
   const sh=get(sel)||targets()[0],m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!sh||!m||mode==='show')return;e.preventDefault();
   const st=e.shiftKey?10:1,dx=m[0]*st/innerWidth,dy=m[1]*st/innerHeight;const mv=act===null?moveSet(sh):[sh];mv.forEach(s=>{if(act===null||s!==sh)mapAll(s,([x,y])=>[x+dx,y+dy]);else s.p[act]=[s.p[act][0]+dx,s.p[act][1]+dy];place(s)});updOv();save()});
@@ -589,9 +626,9 @@ addEventListener('resize',()=>{tplPlace();if(!document.fullscreenElement){editW=
 
 let last=performance.now();
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
-  if(autoSec&&now-lastAuto>autoSec*1000){lastAuto=now;shapes.forEach(sh=>{if(CYCLE.includes(sh.fx)&&!(sh.list?.length>1)&&lead(sh)===sh){const n=CYCLE[(CYCLE.indexOf(sh.fx)+1)%CYCLE.length];peers(sh).forEach(s=>setFx(s,n))}});panel();save()}
+  if(autoSec&&!tl.play&&now-lastAuto>autoSec*1000){lastAuto=now;shapes.forEach(sh=>{if(CYCLE.includes(sh.fx)&&!(sh.list?.length>1)&&lead(sh)===sh){const n=CYCLE[(CYCLE.indexOf(sh.fx)+1)%CYCLE.length];peers(sh).forEach(s=>setFx(s,n))}});panel();save()}
   musTick(dt);const mm=musMul(),sp=musSpeed();
-  if(sceneSec&&scenes.length>1&&now-lastScene>sceneSec*1000){lastScene=now;goScene((sceneIdx+1)%scenes.length)}
+  tlTick(dt);body.classList.toggle('dragging',!!drag&&(drag.kind!=='lasso'||drag.moved));
   spanTick(dt*sp);
   for(const sh of shapes){const r=rt.get(sh.id);if(!r)continue;r.wrap.style.opacity=sh.bright*mm;
     if(sh.list?.length>1&&lead(sh)===sh){r.clock=(r.clock||0)+dt;const i=Math.floor(r.clock/(sh.secs||15))%sh.list.length;if(i!==r.li){r.li=i;applyLook(sh,sh.list[i]);if(sel===sh.id)panel()}}const d=dt*sh.speed*sp;r.time+=d;try{r.draw(r.ctx,r.time,d)}catch(err){}}
@@ -670,27 +707,69 @@ $('musDel').onclick=()=>{musStop();if(mus.el)URL.revokeObjectURL(mus.el.src);mus
 $('musOn').onchange=e=>{musCfg.on=e.target.checked;save()};$('musReact').onchange=e=>{musCfg.react=e.target.checked;save()};$('musAmt').oninput=e=>{musCfg.amt=+e.target.value;save()};
 idbGet('music').then(v=>{if(v&&v.blob)musLoad(v.blob,v.name||'Saved song')}).catch(()=>{});
 
-// ---- Scenes: whole-house looks, played in order with a fade through black
-let sceneIdx=-1,lastScene=performance.now();
+// ---- Scenes on a timeline: each scene shows for its length, then cuts or fades to the next
 const LOOK=['fx','text','color','svg','prompt','edge','ec','em','ew','speed'];
+const tl={play:false,i:0,t:0,pick:-1,busy:false};let sceneIdx=-1;
+const DURS=[5,10,15,20,30,45,60,90,120,180,300];
+const fmt=x=>{x=Math.max(0,Math.ceil(x));return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
+const durTxt=x=>x<60?x+'s':(x%60?fmt(x):x/60+' min');
+function fixScenes(){scenes.forEach(sc=>{sc.dur=DURS.includes(+sc.dur)?+sc.dur:(sceneSec&&DURS.includes(sceneSec)?sceneSec:30);if(!['fade','slow','cut'].includes(sc.tr))sc.tr='fade';sc.looks=sc.looks||{}})}
 function snap(){const looks={};shapes.forEach(s=>{const l={};LOOK.forEach(k=>l[k]=s[k]);looks[s.id]=l});return looks}
-function scenesUI(){$('scenes').innerHTML=scenes.length?scenes.map((sc,i)=>{const names=[...new Set(Object.values(sc.looks).map(l=>FX[l.fx]?.name).filter(Boolean))].slice(0,3).join(', ');return`<li data-i="${i}" class="${i===sceneIdx?'on':''}"><button class="pick">${i+1}. ${esc(names||'Scene')}</button><button class="x" aria-label="Delete scene ${i+1}">×</button></li>`}).join(''):'<li class="empty">No scenes yet.</li>';$('scnAuto').value=sceneSec}
-function goScene(i,instant){const sc=scenes[i];if(!sc)return;sceneIdx=i;const apply=()=>{shapes.forEach(s=>{const l=sc.looks[s.id];if(l){Object.assign(s,l);if(!s.edge)s.edge='off'}});shapes.forEach(build);if(sel)panel();scenesUI();save()};
-  if(instant||isBlack){apply();return}const m=$('master');m.style.transition='opacity .6s ease';m.style.opacity=0;setTimeout(()=>{apply();m.style.opacity=isBlack?0:1;setTimeout(()=>m.style.transition='',650)},620)}
-$('scnAdd').onclick=()=>{scenes.push({looks:snap()});sceneIdx=scenes.length-1;scenesUI();save()};
-$('scenes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.closest('li').dataset.i;if(b.classList.contains('x')){scenes.splice(i,1);if(sceneIdx>=scenes.length)sceneIdx=-1;scenesUI();save()}else{lastScene=performance.now();goScene(i)}});
-$('scnAuto').onchange=e=>{sceneSec=+e.target.value;lastScene=performance.now();save()};
+const sceneName=sc=>[...new Set(Object.values(sc.looks).map(l=>l.fx==='none'?'Outlines':FX[l.fx]?.name).filter(Boolean))].slice(0,2).join(' + ')||'Scene';
+const total=()=>scenes.reduce((a,sc)=>a+sc.dur,0)||1;
+const dirty=i=>i>=0&&scenes[i]&&JSON.stringify(snap())!==JSON.stringify(Object.fromEntries(shapes.map(s=>[s.id,scenes[i].looks[s.id]]).filter(e=>e[1])))&&shapes.every(s=>scenes[i].looks[s.id]);
+function scenesUI(){
+  $('track').innerHTML=scenes.map((sc,i)=>`<button class="blk${i===sceneIdx?' cur':''}${i===tl.pick?' pick':''}" data-i="${i}" style="flex-grow:${sc.dur}"><span class="tr ${i===0&&!tlCfg.loop?'':sc.tr}"></span><span class="n">${i+1}</span><span class="nm">${esc(sceneName(sc))}</span><span class="d">${durTxt(sc.dur)}</span></button>`).join('')+(scenes.length?'<i id="head"></i>':'');
+  $('tlPlay').textContent=tl.play?'Pause':'Play';$('tlPlay').disabled=$('tlStart').disabled=!scenes.length;
+  const p=tl.pick,sc=scenes[p];$('tlEdit').hidden=!sc;
+  if(sc){$('tlH').textContent=`Scene ${p+1}: ${sceneName(sc)}`;$('tlDur').innerHTML=DURS.map(d=>`<option value="${d}"${d===sc.dur?' selected':''}>${d<60?d+' seconds':d===60?'1 minute':durTxt(d).replace(' min',' minutes')}</option>`).join('');$('tlTr').value=sc.tr;$('tlL').disabled=p===0;$('tlR').disabled=p===scenes.length-1;$('tlSave').classList.toggle('dirty',dirty(p))}
+  $('tlAuto').checked=tlCfg.auto;$('tlLoop').checked=tlCfg.loop;$('scnAdd').textContent=scenes.length?'Add the house as a new scene':'Add the house as scene 1';tlStatus()}
+function tlStatus(){const n=scenes.length,sc=scenes[tl.i];let txt;
+  if(!n)txt='No scenes yet.';
+  else if(tl.play){const left=sc.dur-tl.t,last=tl.i===n-1&&!tlCfg.loop,nx=scenes[(tl.i+1)%n];txt=`<b>Playing scene ${tl.i+1} of ${n}</b> · ${last?'ends':(nx.tr==='cut'?'cuts':'fades')+' to scene '+((tl.i+1)%n+1)} in ${fmt(left)}`}
+  else txt=sceneIdx>=0?`Paused on scene ${sceneIdx+1} of ${n}`+(dirty(sceneIdx)?' · <b>changed, not saved</b>':''):`${n} scene${n>1?'s':''}, ${fmt(total())} in all. Press Play to preview.`;
+  $('tlNow').innerHTML=txt;
+  const at=scenes.slice(0,tl.i).reduce((a,s)=>a+s.dur,0)+(tl.play||sceneIdx===tl.i?Math.min(tl.t,sc?.dur||0):0),pct=n?at/total()*100:0;
+  const h=$('head');if(h)h.style.left=`calc(${pct}% - 1px)`;
+  $('tlLine').hidden=!tl.play||mode==='show';$('tlLine').style.width=pct+'%';
+  $('sTl').hidden=!n;if(n){$('sTxt').textContent=`Scene ${tl.i+1}/${n}`+(tl.play?' · '+fmt((sc?.dur||0)-tl.t):' · paused');$('sPlay').textContent=tl.play?'❚❚':'▶';$('sPlay').ariaLabel=tl.play?'Pause timeline':'Play timeline'}}
+let tlUiT=0;function tlTick(dt){if(tl.play&&scenes.length&&!tl.busy){tl.t+=dt;const sc=scenes[tl.i];if(tl.t>=sc.dur){const n=tl.i+1;if(n>=scenes.length&&!tlCfg.loop){tl.play=false;tl.t=sc.dur;scenesUI()}else goScene(n%scenes.length)}}
+  tlUiT+=dt;if(tlUiT>.25){tlUiT=0;tlStatus()}}
+function goScene(i,instant){const sc=scenes[i];if(!sc)return;tl.i=i;tl.t=0;sceneIdx=i;
+  const apply=()=>{shapes.forEach(s=>{const l=sc.looks[s.id];if(l){Object.assign(s,l);if(!s.edge)s.edge='off'}});shapes.forEach(build);if(sel)panel();scenesUI();save()};
+  const ms=sc.tr==='slow'?1500:sc.tr==='fade'?600:0;
+  if(instant||isBlack||!ms){apply();return}tl.busy=true;const m=$('master');m.style.transition=`opacity ${ms}ms ease`;m.style.opacity=0;
+  setTimeout(()=>{apply();m.style.opacity=isBlack?0:1;setTimeout(()=>{m.style.transition='';tl.busy=false},ms+50)},ms+20)}
+function tlPlay(on){tl.play=on&&scenes.length>0;if(tl.play&&sceneIdx!==tl.i)goScene(tl.i,true);if(tl.play)tl.pick=-1;scenesUI()}
+$('track').addEventListener('click',e=>{const b=e.target.closest('.blk');if(!b)return;const i=+b.dataset.i;tl.play=false;tl.pick=i;goScene(i,true)});
+$('tlPlay').onclick=()=>tlPlay(!tl.play);
+$('tlStart').onclick=()=>{tl.pick=-1;goScene(0,true)};
+$('scnAdd').onclick=()=>{scenes.push({looks:snap(),dur:30,tr:'fade'});tl.pick=sceneIdx=tl.i=scenes.length-1;tl.t=0;scenesUI();save()};
+$('tlSave').onclick=()=>{const sc=scenes[tl.pick];if(!sc)return;sc.looks=snap();scenesUI();save()};
+$('tlDur').onchange=e=>{const sc=scenes[tl.pick];if(sc){sc.dur=+e.target.value;scenesUI();save()}};
+$('tlTr').onchange=e=>{const sc=scenes[tl.pick];if(sc){sc.tr=e.target.value;scenesUI();save()}};
+const moveScene=d=>{const i=tl.pick,j=i+d;if(j<0||j>=scenes.length)return;[scenes[i],scenes[j]]=[scenes[j],scenes[i]];for(const k of ['pick','i'])if(tl[k]===i)tl[k]=j;else if(tl[k]===j)tl[k]=i;if(sceneIdx===i)sceneIdx=j;else if(sceneIdx===j)sceneIdx=i;scenesUI();save()};
+$('tlL').onclick=()=>moveScene(-1);$('tlR').onclick=()=>moveScene(1);
+$('tlDel').onclick=()=>{const i=tl.pick;if(i<0)return;scenes.splice(i,1);tl.pick=-1;if(sceneIdx===i)sceneIdx=-1;else if(sceneIdx>i)sceneIdx--;if(tl.i>=scenes.length){tl.i=0;tl.t=0}if(!scenes.length)tl.play=false;scenesUI();save()};
+$('tlAuto').onchange=e=>{tlCfg.auto=e.target.checked;save()};$('tlLoop').onchange=e=>{tlCfg.loop=e.target.checked;scenesUI();save()};
+$('sPlay').onclick=e=>{e.stopPropagation();tlPlay(!tl.play);barUp()};
+$('sPrev').onclick=e=>{e.stopPropagation();goScene((tl.i-1+scenes.length)%scenes.length);barUp()};
+$('sNext').onclick=e=>{e.stopPropagation();goScene((tl.i+1)%scenes.length);barUp()};
+
+// ---- Toolbar hide / show
+const setDockHid=on=>{dockHid=on;body.classList.toggle('dhid',on);save()};
+$('hideDock').onclick=()=>setDockHid(true);$('pill').onclick=()=>setDockHid(false);
 
 // ---- Save / load the whole setup as a file
 let dl=null;(async()=>{try{dl=await window.claude?.use?.('downloads')}catch{}})();
 const ioSay=t=>$('ioMsg').textContent=t;
-$('expBtn').onclick=async()=>{const data=JSON.stringify({app:'holly-beam',version:1,saved:new Date().toLocaleString(),shapes,scenes,settings:{autoSec,zoom,together,cal,dockTop,preOn,sceneSec,fromBlack,mus:musCfg},tpl:$('expTpl').checked?tpl:null});
+$('expBtn').onclick=async()=>{const data=JSON.stringify({app:'holly-beam',version:1,saved:new Date().toLocaleString(),shapes,scenes,settings:{autoSec,zoom,together,cal,dockTop,preOn,fromBlack,mus:musCfg,tl:tlCfg},tpl:$('expTpl').checked?tpl:null});
   const filename='holly-beam-setup.json';
   if(dl){try{await dl.save({filename,data});ioSay('Saved.')}catch(err){ioSay(err?.code==='declined'?'Not saved.':err?.code==='host_unavailable'?'This app can’t save files. Open the page in a browser to save it.':'Couldn’t save the file here.')}return}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;document.body.append(a);a.click();a.remove();ioSay('Saved to your downloads.')}catch{ioSay('Couldn’t save the file here.')}};
 $('impFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(txt=>{const d=JSON.parse(txt);if(!d||d.app!=='holly-beam'||!Array.isArray(d.shapes))throw 0;
   shapes.forEach(s=>drop(s.id));spans.clear();shapes=d.shapes.filter(s=>FX[s.fx]&&Array.isArray(s.p)&&s.p.length>=3);shapes.forEach(s=>{ensureC(s);s.edge=s.edge||'off';s.ec=s.ec||'#ffffff';s.em=s.em!==false;s.ew=+s.ew||4});nextId=Math.max(0,...shapes.map(s=>+s.id||0))+1;
-  scenes=Array.isArray(d.scenes)?d.scenes:[];const st=d.settings||{};autoSec=+st.autoSec||0;sceneSec=+st.sceneSec||0;fromBlack=!!st.fromBlack;together=!!st.together;if(st.cal)cal=st.cal;if(st.mus)Object.assign(musCfg,st.mus);
+  scenes=Array.isArray(d.scenes)?d.scenes:[];const st=d.settings||{};autoSec=+st.autoSec||0;sceneSec=+st.sceneSec||0;fromBlack=!!st.fromBlack;together=!!st.together;if(st.cal)cal=st.cal;if(st.mus)Object.assign(musCfg,st.mus);if(st.tl)Object.assign(tlCfg,st.tl);fixScenes();tl.play=false;tl.i=0;tl.t=0;tl.pick=-1;
   if(d.tpl&&d.tpl.src){tpl=d.tpl;$('tpl').src=tpl.src;tplSave();tplUI()}
   shapes.forEach(build);select(shapes[0]?.id??null);scenesUI();musUI();$('fromBlack').checked=fromBlack;$('together').checked=together;save();ioSay(`Loaded ${shapes.length} shape${shapes.length===1?'':'s'} and ${scenes.length} scene${scenes.length===1?'':'s'}.`)}).catch(()=>ioSay('That file isn’t a Holly Beam setup.'))});
 
@@ -731,7 +810,7 @@ $('pinCancel').onclick=()=>{$('pin').hidden=true};$('pinReset').onclick=()=>{pin
 $('pinDone').onclick=()=>{tpl.pins=pins;tpl.show=true;tplSave();$('pin').hidden=true;tplUI()};
 addEventListener('keydown',e=>{if(e.key==='Escape'){$('frame').hidden=true;$('pin').hidden=true}});
 tplUI();
-load();$('together').checked=together;$('fromBlack').checked=fromBlack;scenesUI();musUI();$('dockTop').checked=dockTop;body.classList.toggle('dtop',dockTop);$('preOn').checked=preOn;shapes.forEach(build);select(shapes[0]?.id??null);setZoom(zoom);document.fonts?.load('700 60px "Mountains of Christmas"').catch(()=>{});requestAnimationFrame(frame);
+load();fixScenes();body.classList.toggle('dhid',dockHid);$('together').checked=together;$('fromBlack').checked=fromBlack;scenesUI();musUI();$('dockTop').checked=dockTop;body.classList.toggle('dtop',dockTop);$('preOn').checked=preOn;shapes.forEach(build);select(shapes[0]?.id??null);setZoom(zoom);document.fonts?.load('700 60px "Mountains of Christmas"').catch(()=>{});requestAnimationFrame(frame);
 }
 </script>
 </body>
