@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Holly Beam</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -147,6 +151,7 @@ body.dragging #dock,body.dragging #coach,body.dragging #pill{opacity:.1;pointer-
  #coach{top:6px;font-size:12px;padding:5px 10px;max-width:60vw}
  #sbar{bottom:8px;padding:4px}#sbar button{min-height:38px}
 }
+a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--pine2);color:var(--ink);font:800 15px Nunito,sans-serif;text-decoration:none}a.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
 @media(max-width:600px){h1{font-size:30px}}
 </style>
 </head>
@@ -223,6 +228,10 @@ body.dragging #dock,body.dragging #coach,body.dragging #pill{opacity:.1;pointer-
 
   <section data-pane="show" hidden>
   <div class="row" style="margin-top:12px"><button id="show" class="primary">Start the show</button></div>
+  <div class="box" id="fsBox"><h2>No bars on the projector</h2>
+    <p class="note" id="fsTxt" style="margin:0 0 8px"></p>
+    <div class="row" id="fsRow"></div>
+  </div>
   <label class="chk"><input type="checkbox" id="fromBlack">Start the show from black, then fade in when you're ready</label>
   <div class="row"><button id="fadeBtn2">Fade to black</button></div>
   <p class="note">During the show, tap the screen and use Fade out / Fade in, or press B with a keyboard.</p>
@@ -477,7 +486,7 @@ function panel(){listUI();const sh=get(sel),gn=group.size>1;$('none').hidden=!!s
   if(gn){$('ctxName').style.setProperty('--c','#f2c14e');$('ctxName').querySelector('span').textContent=group.size+' shapes';ctxUI()}if(!sh)return;
   $('ctxName').style.setProperty('--c',FX[sh.fx].c);$('ctxName').querySelector('span').textContent=(shapes.indexOf(sh)+1)+'. '+FX[sh.fx].name;
   joinUI(sh);edgeUI(sh);
-  $('fx').innerHTML=Object.entries(FX).filter(([k])=>!(sh.span&&k==='ai')).map(([k,f])=>`<button data-fx="${k}" class="${k===sh.fx?'on':''}"><i style="--c:${f.c}"></i>${f.name}</button>`).join('');
+  $('fx').innerHTML=Object.entries(FX).filter(([k])=>!(k==='ai'&&(sh.span||!inClaude)&&sh.fx!=='ai')).map(([k,f])=>`<button data-fx="${k}" class="${k===sh.fx?'on':''}"><i style="--c:${f.c}"></i>${f.name}</button>`).join('');
   $('textRow').hidden=sh.fx!=='greeting';$('colorRow').hidden=sh.fx!=='glow';$('mediaRow').hidden=$('mediaNote').hidden=sh.fx!=='media';
   $('aiRow').hidden=sh.fx!=='ai';$('aiEditRow').hidden=!sh.svg;if(document.activeElement!==$('aiText'))$('aiText').value=sh.prompt||'';aiUI();
   const L=sh.list||[],cur=rt.get(sh.id)?.li;$('looks').innerHTML=L.map((l,i)=>`<li data-i="${i}" class="${L.length>1&&cur===i?'on':''}"><button class="pick">${i+1}. ${FX[l.fx]?.name||''}${l.fx==='greeting'?' “'+esc(l.text)+'”':''}${l.fx==='ai'?' “'+esc((l.prompt||'').slice(0,28))+'”':''}</button><button class="x" aria-label="Remove look ${i+1}">×</button></li>`).join('');
@@ -594,12 +603,12 @@ function preShow(){if(!preOn)return startShow();$('preSkip').checked=false;$('pr
 $('preCancel').onclick=()=>$('pre').hidden=true;
 $('preGo').onclick=()=>{$('pre').hidden=true;if($('preSkip').checked){preOn=false;$('preOn').checked=false;save()}startShow()};
 
-let tipT;async function startShow(){drawer(false);mode='show';body.classList.add('show');setBlack(fromBlack,true);if(scenes.length&&tlCfg.auto){tl.pick=-1;goScene(0,true);tl.play=true;scenesUI()}if(mus.el&&musCfg.on){musStart(true)}shapes.forEach(place);try{await document.documentElement.requestFullscreen?.({navigationUI:'hide'})}catch{}
-  if(!document.fullscreenElement){$('tip').textContent='This view didn’t allow full screen, so the bars around it will show on the projector. Open this page’s link in Chrome rather than inside the Claude app, then tap Start the show again.';$('tip').hidden=false;clearTimeout(tipT);tipT=setTimeout(()=>$('tip').hidden=true,9000)}try{wake=await navigator.wakeLock?.request('screen')}catch{}}
-function endShow(){$('tip').hidden=true;musStop();if(tl.play){tl.play=false;scenesUI()}setBlack(false,true);mode='edit';body.classList.remove('show');$('sbar').hidden=true;try{if(document.fullscreenElement)document.exitFullscreen()}catch{}try{wake?.release()}catch{}wake=null;shapes.forEach(place);drawOv()}
+let tipT;async function startShow(){drawer(false);mode='show';body.classList.add('show');setBlack(fromBlack,true);if(scenes.length&&tlCfg.auto){tl.pick=-1;goScene(0,true);tl.play=true;scenesUI()}if(mus.el&&musCfg.on){musStart(true)}shapes.forEach(place);await goFull();
+  if(!fsEl()&&!installed()){$('tip').textContent=inClaude?'This browser won’t let the show go full screen inside Claude. Open Menu → Show → “Open the full-screen version” instead.':'This browser didn’t allow full screen. Add Holly Beam to your home screen (Menu → Show) and open it from there: it starts with no bars at all.';$('tip').hidden=false;clearTimeout(tipT);tipT=setTimeout(()=>$('tip').hidden=true,9000)}try{wake=await navigator.wakeLock?.request('screen')}catch{}}
+function endShow(){$('tip').hidden=true;musStop();if(tl.play){tl.play=false;scenesUI()}setBlack(false,true);mode='edit';body.classList.remove('show');$('sbar').hidden=true;try{if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch{}try{wake?.release()}catch{}wake=null;shapes.forEach(place);drawOv()}
 $('show').onclick=$('show2').onclick=preShow;
 $('fadeBtn').onclick=e=>{e.stopPropagation();setBlack(!isBlack);barUp()};$('fadeBtn2').onclick=()=>setBlack(!isBlack);$('exit').onclick=e=>{e.stopPropagation();endShow()};
-let exitT;const barUp=()=>{$('sbar').hidden=false;$('nudge').hidden=!document.fullscreenElement;clearTimeout(exitT);exitT=setTimeout(()=>$('sbar').hidden=true,4000)};
+let exitT;const barUp=()=>{$('sbar').hidden=false;$('nudge').hidden=!fsEl()&&!installed();clearTimeout(exitT);exitT=setTimeout(()=>$('sbar').hidden=true,4000)};
 addEventListener('pointerdown',e=>{if(mode==='show'){barUp();return}if(!document.fullscreenElement&&e.isPrimary&&(e.screenX||e.screenY))probe={x:e.screenX-e.clientX,y:e.screenY-e.clientY}},true);
 function nudge(dx,dy){const k=ckey(),o=cal[k]||{...auto};o.x+=dx*2;o.y+=dy*2;cal[k]=o;shapes.forEach(place);save();barUp()}
 let rep;const stopRep=()=>{clearTimeout(rep);clearInterval(rep)};
@@ -772,6 +781,26 @@ $('impFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.va
   scenes=Array.isArray(d.scenes)?d.scenes:[];const st=d.settings||{};autoSec=+st.autoSec||0;sceneSec=+st.sceneSec||0;fromBlack=!!st.fromBlack;together=!!st.together;if(st.cal)cal=st.cal;if(st.mus)Object.assign(musCfg,st.mus);if(st.tl)Object.assign(tlCfg,st.tl);fixScenes();tl.play=false;tl.i=0;tl.t=0;tl.pick=-1;
   if(d.tpl&&d.tpl.src){tpl=d.tpl;$('tpl').src=tpl.src;tplSave();tplUI()}
   shapes.forEach(build);select(shapes[0]?.id??null);scenesUI();musUI();$('fromBlack').checked=fromBlack;$('together').checked=together;save();ioSay(`Loaded ${shapes.length} shape${shapes.length===1?'':'s'} and ${scenes.length} scene${scenes.length===1?'':'s'}.`)}).catch(()=>ioSay('That file isn’t a Holly Beam setup.'))});
+
+
+// ---- Full screen in more browsers, and a standalone, installable copy outside Claude
+const SITE='https://andrewm66667.github.io/holly-beam/';
+const standalone=/github\.io$/.test(location.hostname)||location.protocol==='file:',inClaude=!standalone;
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const installed=()=>matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone===true;
+async function goFull(){const el=document.documentElement;try{if(el.requestFullscreen)await el.requestFullscreen({navigationUI:'hide'});else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()}catch{}
+  try{await screen.orientation?.lock?.('landscape')}catch{}}
+let installEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;fsUI()});addEventListener('appinstalled',()=>{installEvt=null;fsUI()});
+function fsUI(){const t=$('fsTxt'),row=$('fsRow');
+  if(installed()){t.textContent='You’re running the installed Holly Beam, so the show fills the whole screen with no bars.';row.innerHTML='';return}
+  if(inClaude){t.innerHTML='Some browsers won’t let the show go full screen while it’s inside Claude. The full-screen version works in any browser, and you can add it to your home screen so it opens sideways with no bars at all. To bring your shapes across, use <b>Save setup to a file</b> below here, then <b>Load a setup file</b> there.';row.innerHTML=`<a class="btn primary" href="${SITE}" target="_blank" rel="noopener">Open the full-screen version</a>`;return}
+  t.textContent=installEvt?'Install Holly Beam on this phone. It opens from your home screen sideways, with no browser bars, and works offline.':'For no bars at all: open your browser’s menu (⋮ or the share button) and choose Add to Home screen or Install app, then open Holly Beam from there.';
+  row.innerHTML=installEvt?'<button id="instBtn" class="primary">Install on this phone</button>':''}
+$('fsRow').addEventListener('click',async e=>{if(e.target.id!=='instBtn'||!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch{}installEvt=null;fsUI()});
+if(standalone&&location.protocol==='https:'){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l);
+  const ic=document.createElement('link');ic.rel='apple-touch-icon';ic.href='icon-192.png';document.head.append(ic);
+  navigator.serviceWorker?.register('sw.js').catch(()=>{})}
+fsUI();
 
 // ---- Photo template
 let tpl=null;const TKEY=KEY+'.tpl',PIN0=[[.08,.08],[.92,.08],[.92,.92],[.08,.92]];
