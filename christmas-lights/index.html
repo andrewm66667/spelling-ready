@@ -60,6 +60,9 @@ body.show #tpl{display:none}
 .m.bent::after{background:#7a5a10}.m.act::after{border-color:#fff}
 .g{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;display:grid;place-items:center;pointer-events:auto;touch-action:none;cursor:move;background:rgb(13 35 24/.85);border:2px solid rgb(255 255 255/.7);color:#fff;font:800 16px Nunito,sans-serif;box-shadow:0 2px 10px #000a}
 .xdel{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;display:grid;place-items:center;pointer-events:auto;cursor:pointer;background:#d7263d;border:2px solid #fff;color:#fff;font:800 24px/1 Nunito,sans-serif;box-shadow:0 2px 12px #000c;padding:0;min-height:0}
+.rot{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;display:grid;place-items:center;pointer-events:auto;touch-action:none;cursor:grab;background:rgb(13 35 24/.9);border:2px solid var(--gold);color:var(--gold);box-shadow:0 2px 10px #000a}
+.rotLine{position:absolute;height:0;border-top:2px dashed rgb(242 193 78/.7);transform-origin:0 0;pointer-events:none}
+#rotTag{position:fixed;z-index:4;pointer-events:none;background:var(--gold);color:#201604;font:800 14px Nunito,sans-serif;padding:3px 8px;border-radius:8px}
 .g.on{width:56px;height:56px;margin:-28px 0 0 -28px;background:var(--gold);border-color:#000;color:#201604;box-shadow:0 0 0 2px var(--gold),0 0 18px var(--gold)}
 #ov rect.lasso{fill:rgb(242 193 78/.12);stroke:var(--gold);stroke-width:1.5;stroke-dasharray:6 5;pointer-events:none}
 #coach{position:fixed;left:50%;transform:translateX(-50%);top:12px;z-index:1;width:max-content;max-width:calc(100vw - 24px);background:rgb(13 35 24/.95);border:1px solid var(--gold);border-radius:12px;padding:8px 12px;font-size:14px;pointer-events:none}
@@ -91,6 +94,7 @@ label.file input{position:absolute;opacity:0;width:1px;height:1px}
 .note{color:var(--mute);font-size:13px;margin:6px 0 0}
 .hint{color:var(--ink);font-size:14px;margin:0;opacity:.85}
 .empty{color:var(--mute);font-size:14px;margin:0}
+#nudge{display:none!important}
 #sbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:20;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;background:rgb(13 35 24/.94);border:1px solid var(--line);border-radius:14px;padding:6px;width:max-content;max-width:calc(100vw - 24px)}
 #nudge{display:flex;gap:6px;align-items:center}#nudge .nl{color:var(--gold);font-weight:800;padding:0 4px}#nudge button{min-width:44px;padding:0 8px;font-size:18px}#nudge #nreset{font-size:14px}
 body.show #panel,body.show #ov,body.show #handles,body.show #dock,body.show #scrim{display:none}
@@ -117,7 +121,7 @@ body.dtop #dock{left:auto;right:calc(4px + env(safe-area-inset-right))}
 .pair{display:flex;gap:4px}.pair button{flex:1}
 #zlbl{text-align:center;font-weight:800;color:var(--gold);font-size:12px;line-height:1}
 #ctxName{display:flex;align-items:center;gap:5px;min-height:34px;font-size:11px;line-height:1.15;text-align:left;white-space:normal;padding:2px 5px;border-color:var(--gold)}#ctxName span{min-width:0;overflow-wrap:break-word}#ctxName i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c)}
-#hideDock{font-size:20px;min-height:34px;background:rgb(13 35 24/.94)}#ctxDel{background:#5a1420;border-color:#a8323e;color:#fff}
+#hideDock,#fsBtn{font-size:20px;min-height:34px;background:rgb(13 35 24/.94)}#fsBtn.on{color:var(--gold);border-color:var(--gold)}#ctxDel{background:#5a1420;border-color:#a8323e;color:#fff}
 
 .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#06170e;border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:6px;position:sticky;top:-14px;z-index:1}
 .tabs button{border:0;background:transparent;min-height:40px;font-size:14px;padding:0 4px}.tabs button.on{background:var(--gold);color:#201604}
@@ -152,7 +156,7 @@ body.dragging #dock,body.dragging #coach,body.dragging #pill{opacity:.1;pointer-
 /* phone held sideways: compact everything */
 @media (orientation:landscape) and (max-height:520px){
  .grp{padding:3px;gap:3px;border-radius:12px}.grp button{min-height:34px;font-size:12px}.grp .ic{font-size:20px}
- #dock{gap:4px;width:74px}#ctxName{display:none!important}.grp button{min-height:32px}#hideDock{min-height:28px}#zlbl{font-size:11px}
+ #dock{gap:4px;width:74px}#ctxName{display:none!important}.grp button{min-height:32px}#hideDock,#fsBtn{min-height:28px}#zlbl{font-size:11px}
  #coach{top:6px;font-size:12px;padding:5px 10px;max-width:60vw}
  #sbar{bottom:8px;padding:4px}#sbar button{min-height:38px}
 }
@@ -195,6 +199,12 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
         <label>Edge thickness<input type="range" id="ew" min="1" max="14" step="0.5"></label>
       </div>
       <p class="note">Edge lights glow along the shape's outline, on top of the fill. Pick No fill above for outline only, great on rooflines.</p>
+    </div>
+    <div class="box"><h2>Turn</h2>
+      <p class="note" style="margin:0 0 6px">Turn the whole shape: drag the round arrow above it, or use these. It clicks into place at straight angles.</p>
+      <div class="row"><button id="turnL">↺ 15°</button><button id="turnR">↻ 15°</button><button id="turnL90">↺ 90°</button><button id="turnR90">↻ 90°</button></div>
+      <p class="note" style="margin:10px 0 6px" id="picNote">Turn just the picture inside, if it comes out sideways or upside down:</p>
+      <div class="row" id="picRow"><button id="picL">↺ Picture</button><button id="picR">↻ Picture</button><button id="picFlip">Mirror</button></div>
     </div>
     <label>Speed<input type="range" id="speed" min="0.2" max="3" step="0.1"></label>
     <label>Brightness<input type="range" id="bright" min="0.1" max="1" step="0.05"></label>
@@ -265,7 +275,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
       <div class="row"><button id="tlL">Move earlier</button><button id="tlR">Move later</button><button id="tlDel" class="ghost danger">Delete</button></div>
     </div>
     <div class="row" style="margin-top:8px"><button id="scnAdd">Add the house as a new scene</button></div>
-    <label class="chk"><input type="checkbox" id="tlAuto">Play the timeline from scene 1 when the show starts</label>
+    <label class="chk"><input type="checkbox" id="tlAuto">Play the timeline when the show starts (from the scene that’s showing)</label>
     <label class="chk"><input type="checkbox" id="tlLoop">Go back to scene 1 after the last scene</label>
     <p class="note">Each block is a scene; its width is how long it shows. The red line is where the show is now. The dark edge at the start of a block is a fade, a white line is a straight cut. A scene remembers what every shape shows, including edge lights. Tap a block to jump to it and change it.</p>
   </div>
@@ -279,16 +289,16 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
   </div>
   <label>Change effects automatically<select id="auto"><option value="0">Off</option><option value="15">Every 15 seconds</option><option value="30">Every 30 seconds</option><option value="60">Every minute</option><option value="300">Every 5 minutes</option></select></label>
   <p class="note">Shapes set to Warm glow, a photo/video, or their own slideshow keep theirs.</p>
-  <label class="chk"><input type="checkbox" id="preOn">Show the "Before the show" checklist</label>
+  <label class="chk" hidden><input type="checkbox" id="preOn">Show the "Before the show" checklist</label>
   <div class="row" style="margin-top:12px"><button id="reset" class="ghost danger">Start over</button></div>
-  <p class="note">With a keyboard: tap a corner, then use the arrow keys to nudge it (Shift for bigger steps). Delete removes the selected shape, Ctrl+Z brings it back. + and − zoom, S starts the show, Esc stops it, M opens this menu.</p>
+  <p class="note">R and Shift+R turn the selected shape a degree at a time, [ and ] by 15°. With a keyboard: tap a corner, then use the arrow keys to nudge it (Shift for bigger steps). Delete removes the selected shape, Ctrl+Z brings it back. + and − zoom, S starts the show, Esc stops it, M opens this menu.</p>
   </section>
 </aside>
 <div id="scrim" hidden></div>
 <div id="tlLine" hidden></div><button id="pill" aria-label="Bring back the toolbar">›</button><div id="dock">
   <div class="grp"><button id="open" aria-label="Open menu">Menu</button><button id="add">Add</button><span id="zlbl">100%</span><div class="pair"><button id="zout" class="ic" aria-label="Zoom out">−</button><button id="zin" class="ic" aria-label="Zoom in">+</button></div><button id="show2" class="primary">Show</button></div>
   <div class="grp" id="ctx" hidden><button id="ctxName"><i></i><span></span></button><div class="pair"><button id="prevS" class="ic" aria-label="Previous shape">‹</button><button id="nextS" class="ic" aria-label="Next shape">›</button></div><button id="smaller">Smaller</button><button id="bigger">Bigger</button><button id="ctxDel" class="danger">Delete</button><button id="joinBtn" hidden>Join</button><button id="ctxRm" hidden>Remove point</button><button id="ctxStr" hidden>Straighten</button></div>
-  <button id="hideDock" aria-label="Tuck the toolbar away">«</button>
+  <div class="pair"><button id="fsBtn" class="ic" aria-label="Full screen">⛶</button><button id="hideDock" aria-label="Tuck the toolbar away">«</button></div>
 </div>
 <div id="pre" hidden><div>
   <h2>Before the show</h2>
@@ -419,7 +429,7 @@ const Z=()=>mode==='show'?1:zoom;
 // During a full-screen show the page grows by the bars that vanished. Shapes keep the exact pixel size
 // they had while editing and shift by where the old page sat on the screen, so the mirrored picture doesn't move.
 let editW=innerWidth,editH=innerHeight,cal={},auto={x:0,y:0},probe=null;
-const FS=()=>mode==='show'&&!!document.fullscreenElement,ckey=()=>screen.width+'x'+screen.height,off=()=>cal[ckey()]||auto;
+const FS=()=>false,ckey=()=>screen.width+'x'+screen.height,off=()=>cal[ckey()]||auto;
 function fsAuto(){const dX=innerWidth-editW,dY=innerHeight-editH;auto={x:probe&&probe.x>0&&probe.x<=dX+1?probe.x:0,y:probe&&probe.y>0&&probe.y<=dY+1?probe.y:Math.max(0,dY)}}
 const toPx=(list,z=Z())=>{const v=FS()?{W:editW,H:editH,...off()}:{W:innerWidth,H:innerHeight,x:0,y:0};return list.map(q=>q&&[(.5+(q[0]-.5)*z)*v.W+v.x,(.5+(q[1]-.5)*z)*v.H+v.y])};
 const px=(sh,z)=>toPx(sh.p,z);
@@ -460,8 +470,14 @@ function mat(w,h,p){const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=p,dx1=x1-x2,dx2=x3-x2
 function dims(sh){const p=warpQuad(sh,1),L=(a,b)=>Math.hypot(p[a][0]-p[b][0],p[a][1]-p[b][1]);let W=clamp(Math.max(L(0,1),L(3,2)),64,1600),H=clamp(Math.max(L(0,3),L(1,2)),64,1600);const k=Math.min(1,Math.sqrt(9e5/(W*H)));return[Math.round(W*k),Math.round(H*k)]}
 function build(sh){let r=rt.get(sh.id);if(!r){const wrap=document.createElement('div');wrap.className='clip';const el=document.createElement('div');el.className='shape';const cv=document.createElement('canvas');el.append(cv);wrap.append(el);stage.append(wrap);r={wrap,el,cv,ctx:cv.getContext('2d'),time:0};rt.set(sh.id,r)}
   [r.w,r.h]=dims(sh);r.el.style.width=r.w+'px';r.el.style.height=r.h+'px';r.svg?.remove();r.svg=null;r.cv.hidden=false;
-  if(sh.fx==='ai'&&sh.svg&&!sh.span){try{r.svg=makeSvg(sh.svg,r.w,r.h);r.el.append(r.svg);r.cv.hidden=true}catch{}}
-  r.cv.width=r.w;r.cv.height=r.h;r.draw=r.svg?()=>{}:sh.span?sliceDraw(sh,r):(FX[sh.fx]||FX.snow).make(r.w,r.h,sh);place(sh)}
+  const rot=sh.span?0:(sh.rot||0),flip=!sh.span&&!!sh.flip,sw=rot%180!==0,iw=sw?r.h:r.w,ih=sw?r.w:r.h;
+  if(sh.fx==='ai'&&sh.svg&&!sh.span){try{r.svg=makeSvg(sh.svg,iw,ih);if(rot||flip)Object.assign(r.svg.style,{position:'absolute',left:'50%',top:'50%',transform:`translate(-50%,-50%) rotate(${rot}deg) scaleX(${flip?-1:1})`});r.el.append(r.svg);r.cv.hidden=true}catch{}}
+  r.cv.width=r.w;r.cv.height=r.h;
+  if(r.svg)r.draw=()=>{};else if(sh.span)r.draw=sliceDraw(sh,r);
+  else if(!rot&&!flip)r.draw=(FX[sh.fx]||FX.snow).make(r.w,r.h,sh);
+  else{const oc=document.createElement('canvas');oc.width=iw;oc.height=ih;const ox=oc.getContext('2d'),inner=(FX[sh.fx]||FX.snow).make(iw,ih,sh);
+    r.draw=(c,t,d)=>{inner(ox,t,d);c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,r.w,r.h);c.translate(r.w/2,r.h/2);c.rotate(rot*Math.PI/180);if(flip)c.scale(-1,1);c.drawImage(oc,-iw/2,-ih/2);c.setTransform(1,0,0,1,0,0)}}
+  place(sh)}
 function cleanSvg(str){const doc=new DOMParser().parseFromString(str,'image/svg+xml'),root=doc.documentElement;if(root.nodeName.toLowerCase()!=='svg'||doc.getElementsByTagName('parsererror').length)return null;
   for(const n of [...root.querySelectorAll('*')])if(['script','foreignobject','iframe','object','embed','image','a','audio','video'].includes(n.localName.toLowerCase()))n.remove();
   for(const n of [root,...root.querySelectorAll('*')])for(const a of [...n.attributes]){const k=a.name.toLowerCase(),v=a.value.replace(/\s/g,'').toLowerCase();if(k.startsWith('on')||((k==='href'||k==='xlink:href')&&!v.startsWith('#'))||v.includes('javascript:'))n.removeAttribute(a.name)}
@@ -477,11 +493,13 @@ function drawOv(){ov.innerHTML='';hl.innerHTML='';if(Z()<1){const fr=document.cr
   if(group.size>1){const g=document.createElement('div');g.className='g on';g.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2l3.5 3.5h-2.5v5h5v-2.5L22 12l-4 3.5V13h-5v5h2.5L12 22l-3.5-4H11v-5H6v2.5L2 12l4-3.5V11h5V6H8.5z" fill="currentColor"/></svg>';g.setAttribute('aria-label','Move the selected shapes');hl.append(g)}
   if(targets().length){const x=document.createElement('button');x.className='xdel';x.textContent='×';x.setAttribute('aria-label',group.size>1?'Delete the selected shapes':'Delete this shape');x.onclick=e=>{e.stopPropagation();$('ctxDel').click()};hl.append(x)}
   if(group.size<=1)shapes.forEach((s,i)=>{const g=document.createElement('div');g.className='g'+(s.id===sel?' on':'');g.dataset.id=s.id;g.setAttribute('aria-label',s.id===sel?'Move shape '+(i+1):'Select shape '+(i+1));if(s.id===sel)g.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2l3.5 3.5h-2.5v5h5v-2.5L22 12l-4 3.5V13h-5v5h2.5L12 22l-3.5-4H11v-5H6v2.5L2 12l4-3.5V11h5V6H8.5z" fill="currentColor"/></svg>';else g.textContent=i+1;hl.append(g)});
+  if(targets().length){const ln=document.createElement('div');ln.className='rotLine';hl.append(ln);const k=document.createElement('div');k.className='rot';k.setAttribute('aria-label','Turn: drag around');k.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4a8 8 0 1 0 8 8h-2.2A5.8 5.8 0 1 1 12 6.2V9l4-4-4-4z" fill="currentColor"/></svg>';hl.append(k)}
   const sh=get(sel);if(sh){sh.c.forEach((c,i)=>{const d=document.createElement('div');d.className='m'+(c?' bent':'')+(actE===i?' act':'');d.dataset.e=i;d.setAttribute('aria-label','Edge '+(i+1)+': tap to add a point, drag to bend');hl.append(d)});
     sh.p.forEach((_,i)=>{const d=document.createElement('div');d.className='h'+(act===i?' act':'');d.dataset.i=i;d.tabIndex=0;d.setAttribute('aria-label','Point '+(i+1));hl.append(d)})}ctxUI();updOv()}
 function ctxUI(){const sh=get(sel);if(!sh){$('ctxRm').hidden=$('ctxStr').hidden=true;return}$('ctxRm').hidden=act===null||sh.p.length<=3;$('ctxStr').hidden=!sh.c.some(Boolean)}
 function updOv(){const fr=ov.querySelector('.frame'),tx=ov.querySelector('text');if(fr){const z=Z(),W=innerWidth*z,H=innerHeight*z,x=(innerWidth-W)/2,y=(innerHeight-H)/2;fr.setAttribute('x',x);fr.setAttribute('y',y);fr.setAttribute('width',W);fr.setAttribute('height',H);tx.setAttribute('x',x+8);tx.setAttribute('y',y-8)}for(const pg of ov.querySelectorAll('path')){const sh=get(+pg.dataset.id);if(sh)pg.setAttribute('d',pathD(sh))}
   const xd=hl.querySelector('.xdel'),tg=targets();if(xd&&tg.length){const a=tg.flatMap(s=>px(s)),x1=Math.max(...a.map(q=>q[0])),y0=Math.min(...a.map(q=>q[1]));xd.style.left=clamp(x1+30,railEdge(0),innerWidth-railEdge(1))+'px';xd.style.top=clamp(y0-30,26,innerHeight-26)+'px'}
+  {const k=hl.querySelector('.rot'),ln=hl.querySelector('.rotLine'),tg=targets();if(k&&tg.length){const c=cen(tg),a=tg.flatMap(s=>px(s)),top=Math.min(...a.map(q=>q[1])),bot=Math.max(...a.map(q=>q[1]));let y=top-48;if(y<26)y=Math.min(innerHeight-26,bot+48);const x=clamp(c[0],railEdge(0),innerWidth-railEdge(1));k.style.left=x+'px';k.style.top=y+'px';const dx=x-c[0],dy=y-c[1];ln.style.left=c[0]+'px';ln.style.top=c[1]+'px';ln.style.width=Math.hypot(dx,dy)+'px';ln.style.transform=`rotate(${Math.atan2(dy,dx)}rad)`}}
   hl.querySelectorAll('.g').forEach(g=>{const id=+g.dataset.id,list=id?[get(id)].filter(Boolean):targets();if(!list.length)return;const c=cen(list);g.style.left=c[0]+'px';g.style.top=c[1]+'px'});
   const sh=get(sel);if(sh){const p=px(sh);hl.querySelectorAll('.h').forEach((d,i)=>{d.style.left=p[i][0]+'px';d.style.top=p[i][1]+'px'});hl.querySelectorAll('.m').forEach((d,i)=>{const q=midPt(sh,i);d.style.left=q[0]+'px';d.style.top=q[1]+'px'})}}
 
@@ -491,7 +509,7 @@ function panel(){listUI();const sh=get(sel),gn=group.size>1;$('none').hidden=!!s
   $('joinBtn').hidden=!gn;
   if(gn){$('ctxName').style.setProperty('--c','#f2c14e');$('ctxName').querySelector('span').textContent=group.size+' shapes';ctxUI()}if(!sh)return;
   $('ctxName').style.setProperty('--c',FX[sh.fx].c);$('ctxName').querySelector('span').textContent=(shapes.indexOf(sh)+1)+'. '+FX[sh.fx].name;
-  joinUI(sh);edgeUI(sh);
+  joinUI(sh);edgeUI(sh);$('picRow').hidden=$('picNote').hidden=!!sh.span;
   $('fx').innerHTML=Object.entries(FX).filter(([k])=>!(k==='ai'&&(sh.span||!inClaude)&&sh.fx!=='ai')).map(([k,f])=>`<button data-fx="${k}" class="${k===sh.fx?'on':''}"><i style="--c:${f.c}"></i>${f.name}</button>`).join('');
   $('textRow').hidden=sh.fx!=='greeting';$('colorRow').hidden=sh.fx!=='glow';$('mediaRow').hidden=$('mediaNote').hidden=sh.fx!=='media';
   $('aiRow').hidden=sh.fx!=='ai';$('aiEditRow').hidden=!sh.svg;if(document.activeElement!==$('aiText'))$('aiText').value=sh.prompt||'';aiUI();
@@ -512,6 +530,10 @@ ov.addEventListener('pointerdown',e=>{const id=+e.target.dataset?.id;e.preventDe
   if(!(group.size>1&&group.has(id)))select(id);startBody(get(id),e)});
 hl.addEventListener('pointerdown',e=>{const g=e.target.closest('.g');if(!g)return;e.stopPropagation();e.preventDefault();const id=+g.dataset.id;
   if(id&&!(group.size>1&&group.has(id))&&sel!==id)select(id);const sh=id?get(id):targets()[0];if(sh)startBody(sh,e)},true);
+hl.addEventListener('pointerdown',e=>{const k=e.target.closest('.rot');if(!k)return;e.stopPropagation();e.preventDefault();const tg=targets();if(!tg.length)return;const list=together?shapes:tg,c=cen(list);
+  drag={kind:'rot',c,a0:Math.atan2(e.clientY-c[1],e.clientX-c[0]),starts:list.map(s=>[s,s.p.map(q=>q.slice()),s.c.map(q=>q&&q.slice())])};try{k.setPointerCapture(e.pointerId)}catch{}},true);
+function turnPts(starts,c,ang){const co=Math.cos(ang),si=Math.sin(ang),z=Z(),f=q=>{if(!q)return q;const[x,y]=toPx([q],z)[0],dx=x-c[0],dy=y-c[1];return toF(c[0]+dx*co-dy*si,c[1]+dx*si+dy*co)};starts.forEach(([s,st,sc])=>{s.p=st.map(f);s.c=sc.map(f);place(s)})}
+function turnBy(deg){const tg=together?shapes:targets();if(!tg.length)return;const c=cen(tg);turnPts(tg.map(s=>[s,s.p.map(q=>q.slice()),s.c.map(q=>q&&q.slice())]),c,deg*Math.PI/180);tg.forEach(refit);updOv();save()}
 let lastTap={i:-1,t:0};
 hl.addEventListener('pointerdown',e=>{const sh=get(sel);if(!sh)return;const mEl=e.target.closest('.m');
   if(mEl){actE=+mEl.dataset.e;act=null;drag={kind:'mid',sh,i:actE,x:e.clientX,y:e.clientY,moved:false};hl.querySelectorAll('.m').forEach((h,i)=>h.classList.toggle('act',i===actE));hl.querySelectorAll('.h').forEach(h=>h.classList.remove('act'));ctxUI();try{mEl.setPointerCapture(e.pointerId)}catch{}e.preventDefault();return}
@@ -521,17 +543,22 @@ hl.addEventListener('pointerdown',e=>{const sh=get(sel);if(!sh)return;const mEl=
 addEventListener('pointermove',e=>{if(!drag)return;const{sh}=drag;if(drag.kind==='corner'){sh.p[drag.i]=toF(e.clientX,e.clientY);place(sh)}
   else if(drag.kind==='mid'){if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;if(!drag.moved){drag.moved=true;hl.querySelectorAll('.m')[drag.i]?.classList.add('bent')}
     const q=toF(e.clientX,e.clientY),n=sh.p.length,a=sh.p[drag.i],b=sh.p[(drag.i+1)%n];sh.c[drag.i]=[2*q[0]-(a[0]+b[0])/2,2*q[1]-(a[1]+b[1])/2];place(sh);$('ctxStr').hidden=false}
+  else if(drag.kind==='rot'){let ang=Math.atan2(e.clientY-drag.c[1],e.clientX-drag.c[0])-drag.a0,deg=ang*180/Math.PI;deg=((deg+540)%360)-180;const near=Math.round(deg/45)*45;if(Math.abs(deg-near)<4)deg=near;drag.deg=deg;turnPts(drag.starts,drag.c,deg*Math.PI/180);
+    let tag=$('rotTag');if(!tag){tag=document.createElement('div');tag.id='rotTag';body.append(tag)}tag.hidden=false;tag.textContent=Math.round(deg)+'°';tag.style.left=(e.clientX+18)+'px';tag.style.top=(e.clientY-40)+'px'}
   else if(drag.kind==='lasso'){if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;drag.moved=true;const x=Math.min(e.clientX,drag.x),y=Math.min(e.clientY,drag.y),w=Math.abs(e.clientX-drag.x),h=Math.abs(e.clientY-drag.y);
     Object.entries({x,y,width:w,height:h}).forEach(([k,v])=>drag.el.setAttribute(k,v));drag.box=[x,y,x+w,y+h];return}
   else{const dx=(e.clientX-drag.x)/innerWidth/Z(),dy=(e.clientY-drag.y)/innerHeight/Z();drag.starts.forEach(([s,st,sc])=>{s.p=st.map(([x,y])=>[x+dx,y+dy]);s.c=sc.map(q=>q&&[q[0]+dx,q[1]+dy]);place(s)})}updOv()});
-addEventListener('pointerup',()=>{if(!drag)return;
+addEventListener('pointerup',()=>{if(!drag)return;if($('rotTag'))$('rotTag').hidden=true;
   if(drag.kind==='lasso'){const d=drag;drag=null;d.el.remove();if(!d.moved||!d.box){select(null);return}const[x0,y0,x1,y1]=d.box,inB=q=>q[0]>=x0&&q[0]<=x1&&q[1]>=y0&&q[1]<=y1;
     selectGroup(shapes.filter(s=>inB(cen([s]))||px(s).some(inB)).map(s=>s.id));return}if(drag.kind==='mid'&&!drag.moved){const sh=drag.sh;drag=null;addPoint(sh,actE??0);refit(sh);drawOv();save();return}(drag.starts?drag.starts.map(a=>a[0]):[drag.sh]).forEach(refit);drag=null;save()});
-addEventListener('pointercancel',()=>{drag=null});
+addEventListener('pointercancel',()=>{drag=null;if($('rotTag'))$('rotTag').hidden=true});
 
 $('fx').addEventListener('click',e=>{const b=e.target.closest('[data-fx]'),sh=get(sel);if(!b||!sh)return;peers(sh).forEach(s=>setFx(s,b.dataset.fx));panel();save()});
 $('text').addEventListener('input',e=>{const sh=get(sel);if(sh){peers(sh).forEach(s=>s.text=e.target.value);save()}});
 $('color').addEventListener('input',e=>{const sh=get(sel);if(sh){peers(sh).forEach(s=>s.color=e.target.value);save()}});
+$('turnL').onclick=()=>turnBy(-15);$('turnR').onclick=()=>turnBy(15);$('turnL90').onclick=()=>turnBy(-90);$('turnR90').onclick=()=>turnBy(90);
+const picTurn=(d,fl)=>{const sh=get(sel);if(!sh||sh.span)return;if(d)sh.rot=(((sh.rot||0)+d)%360+360)%360;if(fl)sh.flip=!sh.flip;build(sh);save()};
+$('picL').onclick=()=>picTurn(-90);$('picR').onclick=()=>picTurn(90);$('picFlip').onclick=()=>picTurn(0,true);
 $('speed').addEventListener('input',e=>{const sh=get(sel);if(sh){peers(sh).forEach(s=>s.speed=+e.target.value);save()}});
 $('bright').addEventListener('input',e=>{const sh=get(sel);if(sh){sh.bright=+e.target.value;place(sh);save()}});
 $('media').addEventListener('change',e=>{const fs=[...e.target.files],sh=get(sel)&&lead(get(sel));e.target.value='';if(!fs.length||!sh)return;freeMedia(sh.id);
@@ -605,13 +632,13 @@ $('prevS').onclick=()=>step(-1);$('nextS').onclick=()=>step(1);
 $('selAll').onclick=()=>{selectGroup(shapes.map(s=>s.id));drawer(false)};
 $('dockTop').onchange=e=>{dockTop=e.target.checked;body.classList.toggle('dtop',dockTop);railArrows();save()};
 $('preOn').onchange=e=>{preOn=e.target.checked;save()};
-function preShow(){if(!preOn)return startShow();$('preSkip').checked=false;$('pre').hidden=false}
+function preShow(){startShow()}
 $('preCancel').onclick=()=>$('pre').hidden=true;
 $('preGo').onclick=()=>{$('pre').hidden=true;if($('preSkip').checked){preOn=false;$('preOn').checked=false;save()}startShow()};
 
-let tipT;async function startShow(){drawer(false);mode='show';body.classList.add('show');setBlack(fromBlack,true);if(scenes.length&&tlCfg.auto){tl.pick=-1;goScene(0,true);tl.play=true;scenesUI()}if(mus.el&&musCfg.on){musStart(true)}shapes.forEach(place);await goFull();
-  if(!fsEl()&&!installed()){$('tip').textContent=inClaude?'This browser won’t let the show go full screen inside Claude. Open Menu → Show → “Open the full-screen version” instead.':'This browser didn’t allow full screen. Add Holly Beam to your home screen (Menu → Show) and open it from there: it starts with no bars at all.';$('tip').hidden=false;clearTimeout(tipT);tipT=setTimeout(()=>$('tip').hidden=true,9000)}try{wake=await navigator.wakeLock?.request('screen')}catch{}}
-function endShow(){$('tip').hidden=true;musStop();if(tl.play){tl.play=false;scenesUI()}setBlack(false,true);mode='edit';body.classList.remove('show');$('sbar').hidden=true;try{if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch{}try{wake?.release()}catch{}wake=null;shapes.forEach(place);drawOv()}
+let tipT;async function startShow(){$('pre').hidden=true;drawer(false);mode='show';body.classList.add('show');setBlack(fromBlack,true);if(scenes.length&&tlCfg.auto&&!tl.play){tl.pick=-1;if(sceneIdx<0)sceneIdx=0;if(tl.i!==sceneIdx){tl.i=sceneIdx;tl.t=0}tl.play=true;scenesUI()}if(mus.el&&musCfg.on){musStart(true)}shapes.forEach(place);
+  if(false){$('tip').textContent=inClaude?'This browser won’t let the show go full screen inside Claude. Open Menu → Show → “Open the full-screen version” instead.':'This browser didn’t allow full screen. Add Holly Beam to your home screen (Menu → Show) and open it from there: it starts with no bars at all.';$('tip').hidden=false;clearTimeout(tipT);tipT=setTimeout(()=>$('tip').hidden=true,9000)}try{wake=await navigator.wakeLock?.request('screen')}catch{}}
+function endShow(){$('tip').hidden=true;musStop();if(tl.play){tl.play=false;scenesUI()}setBlack(false,true);mode='edit';body.classList.remove('show');$('sbar').hidden=true;try{wake?.release()}catch{}wake=null;shapes.forEach(place);drawOv()}
 $('show').onclick=$('show2').onclick=preShow;
 $('fadeBtn').onclick=e=>{e.stopPropagation();setBlack(!isBlack);barUp()};$('fadeBtn2').onclick=()=>setBlack(!isBlack);$('exit').onclick=e=>{e.stopPropagation();endShow()};
 let exitT;const barUp=()=>{$('sbar').hidden=false;$('nudge').hidden=!fsEl()&&!installed();clearTimeout(exitT);exitT=setTimeout(()=>$('sbar').hidden=true,4000)};
@@ -632,6 +659,8 @@ addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))retu
   if(mode!=='show'&&e.key==='Tab'&&!body.classList.contains('drawer')&&shapes.length){e.preventDefault();step(e.shiftKey?-1:1);return}
   if(mode!=='show'&&(e.key==='-'||e.key==='_')){zstep(1);return}if(mode!=='show'&&(e.key==='+'||e.key==='=')){zstep(-1);return}
   if(e.key==='b'||e.key==='B'){setBlack(!isBlack);return}
+  if((e.key==='r'||e.key==='R')&&mode==='edit'&&targets().length){turnBy(e.key==='R'?-1:1);return}
+  if((e.key==='['||e.key===']')&&mode==='edit'&&targets().length){turnBy(e.key==='['?-15:15);return}
   if(e.key==='t'||e.key==='T'){if(mode==='edit')setDockHid(!dockHid);return}
   if(e.key===' '&&scenes.length&&!e.target.closest('button')){e.preventDefault();tlPlay(!tl.play);if(mode==='show')barUp();return}
   if(e.key==='m'||e.key==='M'||e.key==='h'||e.key==='H'){$('open').click();return}
@@ -810,12 +839,15 @@ let installEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault(
 function fsUI(){const t=$('fsTxt'),row=$('fsRow');
   if(installed()){t.textContent='You’re running the installed Holly Beam, so the show fills the whole screen with no bars.';row.innerHTML='';return}
   if(inClaude){t.innerHTML='Some browsers won’t let the show go full screen while it’s inside Claude. The full-screen version works in any browser, and you can add it to your home screen so it opens sideways with no bars at all. To bring your shapes across, use <b>Save setup to a file</b> below here, then <b>Load a setup file</b> there.';row.innerHTML=`<a class="btn primary" href="${SITE}" target="_blank" rel="noopener">Open the full-screen version</a>`;return}
-  t.textContent=installEvt?'Install Holly Beam on this phone. It opens from your home screen sideways, with no browser bars, and works offline.':'For no bars at all: open your browser’s menu (⋮ or the share button) and choose Add to Home screen or Install app, then open Holly Beam from there.';
+  t.textContent=(installEvt?'Install Holly Beam on this phone. It opens from your home screen sideways, with no browser bars, and works offline.':'For no bars at all: open your browser’s menu (⋮ or the share button) and choose Add to Home screen or Install app, then open Holly Beam from there.')+' Or tap ⛶ at the bottom of the toolbar to go full screen. Do it before lining shapes up: Start the show only hides the controls, it doesn’t move anything.';
   row.innerHTML=installEvt?'<button id="instBtn" class="primary">Install on this phone</button>':''}
 $('fsRow').addEventListener('click',async e=>{if(e.target.id!=='instBtn'||!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch{}installEvt=null;fsUI()});
 if(standalone&&location.protocol==='https:'){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l);
   const ic=document.createElement('link');ic.rel='apple-touch-icon';ic.href='icon-192.png';document.head.append(ic);
   navigator.serviceWorker?.register('sw.js').catch(()=>{})}
+const fsBtnUI=()=>{const b=$('fsBtn');b.hidden=installed();b.classList.toggle('on',!!fsEl());b.ariaLabel=fsEl()?'Leave full screen':'Full screen'};
+$('fsBtn').onclick=async()=>{if(fsEl()){try{await(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch{}}else{await goFull();if(!fsEl()){$('tip').textContent=inClaude?'This browser won’t go full screen inside Claude. Open Menu → Show → “Open the full-screen version”.':'This browser won’t go full screen. Add Holly Beam to your home screen and open it from there.';$('tip').hidden=false;clearTimeout(tipT);tipT=setTimeout(()=>$('tip').hidden=true,7000)}}fsBtnUI()};
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,fsBtnUI));fsBtnUI();
 fsUI();
 
 // ---- Photo template
