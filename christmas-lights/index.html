@@ -63,7 +63,7 @@ body.show #tpl{display:none}
 .g.on{width:56px;height:56px;margin:-28px 0 0 -28px;background:var(--gold);border-color:#000;color:#201604;box-shadow:0 0 0 2px var(--gold),0 0 18px var(--gold)}
 #ov rect.lasso{fill:rgb(242 193 78/.12);stroke:var(--gold);stroke-width:1.5;stroke-dasharray:6 5;pointer-events:none}
 #coach{position:fixed;left:50%;transform:translateX(-50%);top:12px;z-index:1;width:max-content;max-width:calc(100vw - 24px);background:rgb(13 35 24/.95);border:1px solid var(--gold);border-radius:12px;padding:8px 12px;font-size:14px;pointer-events:none}
-body.dtop #coach{top:auto;bottom:calc(12px + env(safe-area-inset-bottom))}body.show #coach{display:none}
+body.show #coach{display:none}
 #panel{position:fixed;top:0;bottom:0;left:0;width:min(360px,88vw);overflow-y:auto;overscroll-behavior:contain;background:rgb(13 35 24/.97);border-right:1px solid var(--line);padding:14px 16px calc(24px + env(safe-area-inset-bottom));box-shadow:20px 0 50px #000a;z-index:12;touch-action:pan-y;user-select:auto;transform:translateX(-105%);transition:transform .25s ease;visibility:hidden}
 body.drawer #panel{transform:none;visibility:visible}
 #scrim{position:fixed;inset:0;z-index:11;background:transparent}
@@ -108,13 +108,17 @@ input,textarea{user-select:text;-webkit-user-select:text}
 #list .x{flex:none;width:48px;padding:0;color:#ff9a9a;font-size:22px;line-height:1}
 .h2row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:18px 0 8px}.h2row h2{margin:0}.h2row button{min-height:36px;font-size:13px}
 .chk{display:flex;align-items:center;gap:10px;color:var(--ink);min-height:44px;cursor:pointer}.chk input{width:22px;height:22px;accent-color:var(--gold)}
-#dock{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:flex;flex-wrap:wrap-reverse;justify-content:center;gap:6px;width:max-content;max-width:calc(100vw - 16px)}
-body.dtop #dock{bottom:auto;top:10px;flex-wrap:wrap}
-.grp{display:flex;gap:4px;align-items:center;background:rgb(13 35 24/.94);border:1px solid var(--line);border-radius:14px;padding:4px;box-shadow:0 8px 24px #0008}
-.grp button{min-width:44px;padding:0 10px}.grp .ic{font-size:22px;padding:0;width:44px}
-#zlbl{min-width:46px;text-align:center;font-weight:800;color:var(--gold);font-size:14px}
-#ctx{flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px)}#ctxDel{background:#5a1420;border-color:#a8323e;color:#fff}
-#ctxName{display:flex;align-items:center;gap:8px;max-width:38vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-color:var(--gold)}#ctxName i{width:12px;height:12px;border-radius:50%;flex:none;background:var(--c)}
+/* the rail: one slim column of tools on the left edge (right with the swap option) */
+#dock{position:fixed;left:calc(4px + env(safe-area-inset-left));top:50%;transform:translateY(-50%);z-index:9;display:flex;flex-direction:column;gap:5px;width:80px;max-height:calc(100dvh - 10px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;transition:transform .25s ease,opacity .2s}
+#dock::-webkit-scrollbar{display:none}
+body.dtop #dock{left:auto;right:calc(4px + env(safe-area-inset-right))}
+.grp{display:flex;flex-direction:column;gap:4px;background:rgb(13 35 24/.94);border:1px solid var(--line);border-radius:14px;padding:4px;box-shadow:0 8px 24px #0008}
+.grp button{width:100%;min-width:0;min-height:40px;padding:0 4px;font-size:13px}.grp .ic{font-size:22px;padding:0}
+.pair{display:flex;gap:4px}.pair button{flex:1}
+#zlbl{text-align:center;font-weight:800;color:var(--gold);font-size:12px;line-height:1}
+#ctxName{display:flex;align-items:center;gap:5px;min-height:34px;font-size:11px;line-height:1.15;text-align:left;white-space:normal;padding:2px 5px;border-color:var(--gold)}#ctxName span{min-width:0;overflow-wrap:break-word}#ctxName i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c)}
+#hideDock{font-size:20px;min-height:34px;background:rgb(13 35 24/.94)}#ctxDel{background:#5a1420;border-color:#a8323e;color:#fff}
+
 .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#06170e;border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:6px;position:sticky;top:-14px;z-index:1}
 .tabs button{border:0;background:transparent;min-height:40px;font-size:14px;padding:0 4px}.tabs button.on{background:var(--gold);color:#201604}
 #pre{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgb(0 0 0/.6);padding:16px}
@@ -126,9 +130,10 @@ body.dtop #dock{bottom:auto;top:10px;flex-wrap:wrap}
 #musName{color:var(--ink);font-size:14px;margin:6px 0 0;overflow-wrap:anywhere}
 #joinNote{border:1px solid var(--gold);border-radius:12px;padding:8px 10px;margin-top:12px;font-size:14px}
 /* toolbar: hide to a pill, fade while dragging */
-#pill{position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));z-index:9;border-radius:22px;background:rgb(13 35 24/.94);border-color:var(--gold);box-shadow:0 8px 24px #0008}
-body.dtop #pill{bottom:auto;top:10px}
-body.dhid #dock{display:none}body:not(.dhid) #pill,body.show #pill{display:none}
+#pill{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:9;width:30px;min-height:88px;padding:0;border-radius:0 16px 16px 0;border:1px solid var(--gold);border-left:0;background:rgb(13 35 24/.9);color:var(--gold);font-size:22px;box-shadow:0 8px 24px #0008;touch-action:none}
+body.dtop #pill{left:auto;right:0;border-radius:16px 0 0 16px;border:1px solid var(--gold);border-right:0}
+body.dhid #dock{transform:translate(calc(-100% - 16px),-50%);pointer-events:none;opacity:0}body.dtop.dhid #dock{transform:translate(calc(100% + 16px),-50%)}
+body:not(.dhid) #pill,body.show #pill{display:none}
 #dock,#coach,#pill,#tlLine{transition:opacity .2s}
 body.dragging #dock,body.dragging #coach,body.dragging #pill{opacity:.1;pointer-events:none}
 /* timeline */
@@ -146,8 +151,8 @@ body.dragging #dock,body.dragging #coach,body.dragging #pill{opacity:.1;pointer-
 #sTl{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}#sTl .t{padding:0 8px;font-weight:800;font-size:14px;white-space:nowrap}
 /* phone held sideways: compact everything */
 @media (orientation:landscape) and (max-height:520px){
- .grp{padding:3px;gap:3px;border-radius:12px}.grp button{min-height:36px;font-size:14px;padding:0 9px;min-width:38px}.grp .ic{width:38px}
- #dock{gap:4px;bottom:calc(6px + env(safe-area-inset-bottom))}#ctxName{max-width:22vw}
+ .grp{padding:3px;gap:3px;border-radius:12px}.grp button{min-height:34px;font-size:12px}.grp .ic{font-size:20px}
+ #dock{gap:4px;width:74px}#ctxName{display:none!important}.grp button{min-height:32px}#hideDock{min-height:28px}#zlbl{font-size:11px}
  #coach{top:6px;font-size:12px;padding:5px 10px;max-width:60vw}
  #sbar{bottom:8px;padding:4px}#sbar button{min-height:38px}
 }
@@ -223,7 +228,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
   <p class="note">Zooming shrinks the projected picture too while you edit. The blue box is the projector's real edge. The show always plays at 100%.</p>
   <label class="chk"><input type="checkbox" id="together">Move and resize all shapes together</label>
   <div class="row"><button id="allSmaller">Shrink everything</button><button id="allBigger">Grow everything</button></div>
-  <label class="chk"><input type="checkbox" id="dockTop">Put the toolbar at the top of the screen</label>
+  <label class="chk"><input type="checkbox" id="dockTop">Put the toolbar on the right edge instead of the left</label>
   </section>
 
   <section data-pane="show" hidden>
@@ -280,9 +285,10 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
   </section>
 </aside>
 <div id="scrim" hidden></div>
-<div id="tlLine" hidden></div><button id="pill" aria-label="Show the toolbar">Tools</button><div id="dock">
-  <div class="grp"><button id="open" aria-label="Open menu">Menu</button><button id="add">Add</button><button id="zout" class="ic" aria-label="Zoom out">−</button><span id="zlbl">100%</span><button id="zin" class="ic" aria-label="Zoom in">+</button><button id="show2" class="primary">Show</button><button id="hideDock" aria-label="Hide the toolbar">Hide</button></div>
-  <div class="grp" id="ctx" hidden><button id="prevS" class="ic" aria-label="Previous shape">‹</button><button id="ctxName"><i></i><span></span></button><button id="nextS" class="ic" aria-label="Next shape">›</button><button id="smaller">Smaller</button><button id="bigger">Bigger</button><button id="joinBtn" hidden>Join as one picture</button><button id="ctxRm" hidden>Remove point</button><button id="ctxStr" hidden>Straighten</button><button id="ctxDel" class="danger">Delete</button></div>
+<div id="tlLine" hidden></div><button id="pill" aria-label="Bring back the toolbar">›</button><div id="dock">
+  <div class="grp"><button id="open" aria-label="Open menu">Menu</button><button id="add">Add</button><span id="zlbl">100%</span><div class="pair"><button id="zout" class="ic" aria-label="Zoom out">−</button><button id="zin" class="ic" aria-label="Zoom in">+</button></div><button id="show2" class="primary">Show</button></div>
+  <div class="grp" id="ctx" hidden><button id="ctxName"><i></i><span></span></button><div class="pair"><button id="prevS" class="ic" aria-label="Previous shape">‹</button><button id="nextS" class="ic" aria-label="Next shape">›</button></div><button id="smaller">Smaller</button><button id="bigger">Bigger</button><button id="ctxDel" class="danger">Delete</button><button id="joinBtn" hidden>Join</button><button id="ctxRm" hidden>Remove point</button><button id="ctxStr" hidden>Straighten</button></div>
+  <button id="hideDock" aria-label="Tuck the toolbar away">«</button>
 </div>
 <div id="pre" hidden><div>
   <h2>Before the show</h2>
@@ -475,7 +481,7 @@ function drawOv(){ov.innerHTML='';hl.innerHTML='';if(Z()<1){const fr=document.cr
     sh.p.forEach((_,i)=>{const d=document.createElement('div');d.className='h'+(act===i?' act':'');d.dataset.i=i;d.tabIndex=0;d.setAttribute('aria-label','Point '+(i+1));hl.append(d)})}ctxUI();updOv()}
 function ctxUI(){const sh=get(sel);if(!sh){$('ctxRm').hidden=$('ctxStr').hidden=true;return}$('ctxRm').hidden=act===null||sh.p.length<=3;$('ctxStr').hidden=!sh.c.some(Boolean)}
 function updOv(){const fr=ov.querySelector('.frame'),tx=ov.querySelector('text');if(fr){const z=Z(),W=innerWidth*z,H=innerHeight*z,x=(innerWidth-W)/2,y=(innerHeight-H)/2;fr.setAttribute('x',x);fr.setAttribute('y',y);fr.setAttribute('width',W);fr.setAttribute('height',H);tx.setAttribute('x',x+8);tx.setAttribute('y',y-8)}for(const pg of ov.querySelectorAll('path')){const sh=get(+pg.dataset.id);if(sh)pg.setAttribute('d',pathD(sh))}
-  const xd=hl.querySelector('.xdel'),tg=targets();if(xd&&tg.length){const a=tg.flatMap(s=>px(s)),x1=Math.max(...a.map(q=>q[0])),y0=Math.min(...a.map(q=>q[1]));xd.style.left=clamp(x1+30,26,innerWidth-26)+'px';xd.style.top=clamp(y0-30,26,innerHeight-26)+'px'}
+  const xd=hl.querySelector('.xdel'),tg=targets();if(xd&&tg.length){const a=tg.flatMap(s=>px(s)),x1=Math.max(...a.map(q=>q[0])),y0=Math.min(...a.map(q=>q[1]));xd.style.left=clamp(x1+30,railEdge(0),innerWidth-railEdge(1))+'px';xd.style.top=clamp(y0-30,26,innerHeight-26)+'px'}
   hl.querySelectorAll('.g').forEach(g=>{const id=+g.dataset.id,list=id?[get(id)].filter(Boolean):targets();if(!list.length)return;const c=cen(list);g.style.left=c[0]+'px';g.style.top=c[1]+'px'});
   const sh=get(sel);if(sh){const p=px(sh);hl.querySelectorAll('.h').forEach((d,i)=>{d.style.left=p[i][0]+'px';d.style.top=p[i][1]+'px'});hl.querySelectorAll('.m').forEach((d,i)=>{const q=midPt(sh,i);d.style.left=q[0]+'px';d.style.top=q[1]+'px'})}}
 
@@ -597,7 +603,7 @@ $('ctxName').onclick=()=>drawer(true,group.size>1?'shapes':'shape');$('ctxDel').
 const step=d=>{if(!shapes.length)return;const cur=sel??targets()[0]?.id,i=shapes.findIndex(s=>s.id===cur);select(shapes[((i<0?0:i+d)%shapes.length+shapes.length)%shapes.length].id)};
 $('prevS').onclick=()=>step(-1);$('nextS').onclick=()=>step(1);
 $('selAll').onclick=()=>{selectGroup(shapes.map(s=>s.id));drawer(false)};
-$('dockTop').onchange=e=>{dockTop=e.target.checked;body.classList.toggle('dtop',dockTop);save()};
+$('dockTop').onchange=e=>{dockTop=e.target.checked;body.classList.toggle('dtop',dockTop);railArrows();save()};
 $('preOn').onchange=e=>{preOn=e.target.checked;save()};
 function preShow(){if(!preOn)return startShow();$('preSkip').checked=false;$('pre').hidden=false}
 $('preCancel').onclick=()=>$('pre').hidden=true;
@@ -767,7 +773,16 @@ $('sNext').onclick=e=>{e.stopPropagation();goScene((tl.i+1)%scenes.length);barUp
 
 // ---- Toolbar hide / show
 const setDockHid=on=>{dockHid=on;body.classList.toggle('dhid',on);save()};
+const railArrows=()=>{$('hideDock').textContent=dockTop?'»':'«';$('pill').textContent=dockTop?'‹':'›'};
 $('hideDock').onclick=()=>setDockHid(true);$('pill').onclick=()=>setDockHid(false);
+// swipe the rail toward its edge to tuck it away; swipe the tab (or from the screen edge) to pull it back
+let sw=null;
+$('dock').addEventListener('pointerdown',e=>{sw={x:e.clientX,y:e.clientY,on:'dock'}});
+$('pill').addEventListener('pointerdown',e=>{sw={x:e.clientX,y:e.clientY,on:'pill'}});
+addEventListener('pointerdown',e=>{if(mode==='edit'&&dockHid&&!e.target.closest('#panel,#pill')&&(dockTop?e.clientX>innerWidth-24:e.clientX<24))sw={x:e.clientX,y:e.clientY,on:'edge'}},true);
+addEventListener('pointermove',e=>{if(!sw)return;const dx=(e.clientX-sw.x)*(dockTop?-1:1),dy=Math.abs(e.clientY-sw.y);if(dy>Math.abs(dx)*1.2&&dy>20){sw=null;return}
+  if(sw.on==='dock'&&dx<-36){sw=null;setDockHid(true)}else if(sw.on!=='dock'&&dx>30){sw=null;setDockHid(false)}});
+addEventListener('pointerup',()=>sw=null);addEventListener('pointercancel',()=>sw=null);
 
 // ---- Save / load the whole setup as a file
 let dl=null;(async()=>{try{dl=await window.claude?.use?.('downloads')}catch{}})();
@@ -786,6 +801,7 @@ $('impFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.va
 // ---- Full screen in more browsers, and a standalone, installable copy outside Claude
 const SITE='https://andrewm66667.github.io/holly-beam/';
 const standalone=/github\.io$/.test(location.hostname)||location.protocol==='file:',inClaude=!standalone;
+const railEdge=right=>{if(dockHid||mode!=='edit'||right!==+dockTop)return 26;const b=$('dock').getBoundingClientRect();return(right?innerWidth-b.left:b.right)+26};
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 const installed=()=>matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone===true;
 async function goFull(){const el=document.documentElement;try{if(el.requestFullscreen)await el.requestFullscreen({navigationUI:'hide'});else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()}catch{}
@@ -839,7 +855,7 @@ $('pinCancel').onclick=()=>{$('pin').hidden=true};$('pinReset').onclick=()=>{pin
 $('pinDone').onclick=()=>{tpl.pins=pins;tpl.show=true;tplSave();$('pin').hidden=true;tplUI()};
 addEventListener('keydown',e=>{if(e.key==='Escape'){$('frame').hidden=true;$('pin').hidden=true}});
 tplUI();
-load();fixScenes();body.classList.toggle('dhid',dockHid);$('together').checked=together;$('fromBlack').checked=fromBlack;scenesUI();musUI();$('dockTop').checked=dockTop;body.classList.toggle('dtop',dockTop);$('preOn').checked=preOn;shapes.forEach(build);select(shapes[0]?.id??null);setZoom(zoom);document.fonts?.load('700 60px "Mountains of Christmas"').catch(()=>{});requestAnimationFrame(frame);
+load();fixScenes();body.classList.toggle('dhid',dockHid);$('together').checked=together;$('fromBlack').checked=fromBlack;scenesUI();musUI();$('dockTop').checked=dockTop;body.classList.toggle('dtop',dockTop);railArrows();$('preOn').checked=preOn;shapes.forEach(build);select(shapes[0]?.id??null);setZoom(zoom);document.fonts?.load('700 60px "Mountains of Christmas"').catch(()=>{});requestAnimationFrame(frame);
 }
 </script>
 </body>
